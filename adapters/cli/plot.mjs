@@ -79,14 +79,14 @@ const validName = n => /^[A-Za-z0-9_-]{1,64}$/.test(n) || fail('invalid name (us
 
 // A managed root's manifest. It names the resident recipe by absolute path to this
 // distribution, because `${root}` inside a managed root is the root, not the distribution.
-export function defaultManifest(id, python = 'shallow') {
+export function defaultManifest(id, python = { depth: 'shallow' }) {
   return {
     id,
     version: '0.7.0',
     hosts: ['node'],
     execution: 'trusted',
     permissions: { spawn: true },
-    tenants: { python: { depth: python, packages: [] } },
+    tenants: { python: { ...python, packages: [] } },
     capabilities: {
       resident: {
         install: [{ cmd: 'node', args: ['-e', "require('node:fs').copyFileSync(process.argv[1],'resident.mjs')", CAP('resident')] }],
@@ -101,6 +101,16 @@ function initRoot(root, id, python) {
   const m = path.join(root, 'manifest.json');
   if (!fs.existsSync(m)) writeJson(m, defaultManifest(id, python));
   return root;
+}
+
+// The seed cannot acquire a deep runtime without a source, so refuse before writing a manifest that would only fail later.
+function pythonTenant(args) {
+  const depth = take(args, '--python') ?? 'shallow', url = take(args, '--python-url'), sha256 = take(args, '--python-sha256');
+  ['shallow', 'deep'].includes(depth) || fail('--python must be shallow or deep');
+  if (depth === 'shallow') return url || sha256 ? fail('--python-url and --python-sha256 need --python deep') : { depth };
+  url || fail('--python deep needs --python-url (https: or file: URL, or a path, of a standalone CPython .tar.gz)');
+  sha256 && !/^[0-9a-f]{64}$/i.test(sha256) && fail('--python-sha256 must be 64 hex characters');
+  return { depth, url, ...(sha256 ? { sha256 } : {}) };
 }
 
 const isRoot = dir => fs.existsSync(path.join(dir, 'manifest.json'));
@@ -129,7 +139,7 @@ export function resolveRoot(flags, { home, cwd = process.cwd(), env = process.en
   const g = globalRoot(home);
   if (!isRoot(g)) {
     if (!create) fail('global root not initialized; run `plot init --global`', { root: g });
-    initRoot(g, 'global', 'shallow');
+    initRoot(g, 'global');
     register(home, { name: 'global', path: fs.realpathSync(g), scope: 'global' });
   }
   return { root: fs.realpathSync(g), via: 'global' };
@@ -214,6 +224,7 @@ Root selection (before the command):  --root DIR | --global
 
 Manager
   plot init [DIR] [--name N] [--python shallow|deep]   make DIR/.plot a project root (default cwd)
+            deep also needs --python-url URL|PATH, and takes --python-sha256 HEX
   plot init --global                                    make the shared global root
   plot adopt DIR [--name N]                             register an existing plot root
   plot roots                                            list managed roots with status
@@ -251,8 +262,7 @@ export async function main(argv, { home = managerHome(), cwd = process.cwd(), ou
     case 'version': case '--version': out({ cli: VERSION, dist: DIST, seed: readJson(path.join(DIST, 'package.json'), {}).version }); return 0;
 
     case 'init': {
-      const name = take(args, '--name'), python = take(args, '--python') ?? 'shallow';
-      ['shallow', 'deep'].includes(python) || fail('--python must be shallow or deep');
+      const name = take(args, '--name'), python = pythonTenant(args);
       if (flags.global || has(args, '--global')) {
         const g = initRoot(globalRoot(home), 'global', python);
         out(register(home, { name: 'global', path: fs.realpathSync(g), scope: 'global' })); return 0;

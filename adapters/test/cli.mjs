@@ -24,12 +24,23 @@ const roots = [];
 try {
   check('doctor reports a healthy distribution', () => { const r = plot(['doctor']); assert(r.json?.checks.dist.ok && r.json.checks.seed.ok, r.out + r.err); });
   check('which fails cleanly before any root exists', () => { const r = plot(['which']); assert(r.code === 1 && /global root not initialized/.test(r.err), r.err); });
+  check('first use auto-creates a global root with a valid Python tenant', () => {
+    const h = path.join(tmp, 'auto'), r = spawnSync(process.execPath, [cli, 'env', 'list'], { cwd: tmp, env: { ...env, PLOT_HOME: h }, encoding: 'utf8' }); assert(r.status === 0, r.stderr);
+    const py = JSON.parse(fs.readFileSync(path.join(h, 'global', 'manifest.json'), 'utf8')).tenants.python; assert(JSON.stringify(py) === '{"depth":"shallow","packages":[]}', JSON.stringify(py));
+  });
   check('init --global creates and registers the global root', () => {
     const r = plot(['init', '--global']); assert(r.code === 0 && r.json.scope === 'global', r.out + r.err);
     assert(fs.existsSync(path.join(home, 'global', 'manifest.json')), 'manifest missing'); roots.push(r.json.path);
   });
   check('init in a project creates .plot and registers it', () => {
     const r = plot(['init', '--name', 'proj'], proj); assert(r.code === 0 && r.json.scope === 'project' && r.json.name === 'proj', r.out + r.err); roots.push(r.json.path);
+  });
+  check('init --python deep needs a source and records it', () => {
+    const d = path.join(tmp, 'deep-py'), m = path.join(d, '.plot', 'manifest.json'), sha = 'a'.repeat(64);
+    const bad = plot(['init', d, '--python', 'deep']); assert(bad.code === 1 && /--python-url/.test(bad.err) && !fs.existsSync(m), bad.out + bad.err);
+    const ok = plot(['init', d, '--python', 'deep', '--python-url', '/x/py.tgz', '--python-sha256', sha]); assert(ok.code === 0, ok.err);
+    const py = JSON.parse(fs.readFileSync(m, 'utf8')).tenants.python; assert(py.depth === 'deep' && py.url === '/x/py.tgz' && py.sha256 === sha, JSON.stringify(py));
+    assert(plot(['forget', d]).code === 0, 'forget failed');
   });
   check('init is idempotent', () => { const r = plot(['init', '--name', 'proj'], proj); assert(r.code === 0, r.err); assert(plot(['roots']).json.roots.length === 2, 'duplicate registry entry'); });
   check('which resolves the nearest project from a subdirectory', () => { const r = plot(['which'], deep); assert(r.json.via === 'project' && r.json.root === path.join(proj, '.plot'), r.out); });

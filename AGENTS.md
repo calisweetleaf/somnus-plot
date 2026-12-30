@@ -9,29 +9,43 @@
 
 | Field | Current value |
 | --- | --- |
-| Repository | `somnus-plot`, root `/home/factory-user/repos/somnus-plot` (remote `origin` = `calisweetleaf/somnus-plot`) |
+| Repository | `somnus-plot`, `calisweetleaf/somnus-plot` |
 | Purpose / long outcome | A tiny seed (Node stdlib core, 9,063-byte ceiling) that constructs, persists and executes complete environments by composition rather than by carrying them. Operator horizon: a fully persistent virtual machine; v10 is the predicted completion. |
 | Status in Somnus | Laboratory experiment. Plot has **no role** in broader Somnus and must not become a dependency of it. First Flash Pack. |
 | Landed version | v0.7.0 "The Seventh Flash" (`package.json`, `manifest.json`); **closed 2026-10-22 by operator acceptance with named exceptions** (`WHITEPAPER.md` App C). v0.7 is canon to reuse; do not reopen it for new scope |
-| Active packet | None. P07-00..P07-09 and the v0.7 closeout landed (`TASK.md`). The next stage takes a new form; its numbering is deferred by the operator. Architecture `PLAN.md`; interfaces `docs/V07-CONTRACTS.md` (v1.10) |
-| Completion witness | `scripts/gate.sh` → `gate: PASS` (build determinism, core ≤ 9,063 bytes, 24/24 integration, 41/41 resident, 21/21 resident-env, 12/12 cartographer, 15/15 assembler, 21/21 bootstrap, 12/12 e2e, clean-package smoke) |
+| Active packet | None. P07-00..P07-09 and the v0.7 closeout landed (`TASK.md` †). The next stage takes a new form; its numbering is deferred by the operator. Architecture `ARCHITECTURE.md`; interfaces `docs/V07-CONTRACTS.md` (v1.10) |
+| Completion witness | `scripts/gate.sh` → `gate: PASS` (build determinism, core ≤ 9,063 bytes, 24/24 integration, 41/41 resident, 21/21 resident-env, 12/12 cartographer, 15/15 assembler, 21/21 bootstrap, 12/12 e2e, clean-package smoke, 19/19 adapter CLI, 11/11 adapter MCP) |
 | Landed state | Everything listed as PASS in `evidence/RESULTS.md` (v0.7 run 2026-10-22, Linux x64 bare metal) plus a fresh Debian 12 container certification (`bootstrap/hosts/records/`). Named exceptions: `sustained_submit` frozen-row p95 FAIL; non-Linux OS families NOT RUN; power loss untested |
 | Deferred / unverified | Windows/macOS/Termux execution, reboot/power-loss durability, process-tree ownership, quotas, hostile-code sandboxing, worker reuse, automatic GC schedule, full Python CLI/venv emulation, browser host. See the "Unimplemented or unverified" table in `evidence/RESULTS.md`. |
+
+## Operator-local documents (†)
+
+`TASK.md`, `PLAN.md`, `filetree.md`, `docs/CONTEXT.md`, `docs/NOTEPAD.md` and `docs/MEMORY.md` live on the
+operator's machine and are gitignored. **A public clone does not have them.** When one is absent, do not
+recreate it or guess its contents; use the public route below, and skip continuity steps that name it.
+
+| Absent | Use instead |
+| --- | --- |
+| `docs/CONTEXT.md`, `docs/NOTEPAD.md` | `ARCHITECTURE.md` §1.3 and §10, `WHITEPAPER.md` App C, `git log` |
+| `docs/MEMORY.md` | Hard laws below, `ARCHITECTURE.md` §1.2 and §11 |
+| `PLAN.md` | `attachments/PLAN-mvgm5q1r-722eac8b.md` (design history) |
+| `TASK.md` | Operator's request; report the outcome in the reply or commit message |
+| `filetree.md` | `git ls-files`, `ARCHITECTURE.md` §4 |
 
 ## Session entry route
 
 | Need | Read first | Why | Then route to |
 | --- | --- | --- | --- |
-| Resume active work | `TASK.md` active packet + newest entry in `docs/NOTEPAD.md` | Actual assignment and last handoff | Packet Required Reads |
-| Current reality | `docs/CONTEXT.md` + newest NOTEPAD entry | State, gate posture, blockers | Active packet |
+| Resume active work | `TASK.md` † active packet + newest entry in `docs/NOTEPAD.md` | Actual assignment and last handoff | Packet Required Reads |
+| Current reality | `docs/CONTEXT.md` † + newest NOTEPAD entry | State, gate posture, blockers | Active packet |
 | Why Plot exists / what it must never become | `docs/Plot-Fable.md` | Constitutional narrative: no-assignment status, seed vs catalog, Flash principle, v0.7 direction | `docs/MEMORY.md` laws |
 | Whole-system architecture (one read) | `ARCHITECTURE.md` | Living spec: flow, components, schemas, hazards, host matrix; source/tests/evidence win | Relevant contract doc |
-| Durable law or vocabulary | `docs/MEMORY.md` | Stable decisions separated from status | Relevant contract doc |
+| Durable law or vocabulary | `docs/MEMORY.md` † | Stable decisions separated from status | Relevant contract doc |
 | Acquisition / view / Python tenant behavior | `STAGE-1.md` then `src/plot.mjs` | v0.5 contract still governs these | `tests/integration.mjs` |
 | Resident / jobs / recovery behavior | `PERSISTENT-NATIVE.md` then `capabilities/resident.mjs` | v0.6 contract | `tests/resident.mjs` |
 | Measured numbers | `evidence/RESULTS.md` | Only measured claims are citable | `evidence/*.json` raw samples |
 | Original v0.4 audit / lineage | `baseline/REPORT.md` | Historical findings and defects | Do not edit `baseline/` |
-| Add, move, delete files | Active packet + `filetree.md` | Keep topology coherent | Refresh `filetree.md` |
+| Add, move, delete files | Active packet + `filetree.md` † | Keep topology coherent | Refresh `filetree.md` |
 | State disagreement | NOTEPAD, CONTEXT, last gate output | Reconcile before new work | Reconciliation packet in `TASK.md` |
 
 ## Surface router
@@ -43,6 +57,7 @@
 | `build.mjs` | Deterministic compactor; renames listed private identifiers; enforces 9,063-byte ceiling; `node --check` | Core bytes exceed ceiling or a new identifier needs shortening | Core semantics | `src/plot.mjs`, `main.js` | Rebuild identical bytes from unchanged source | `main.js` |
 | `capabilities/resident.mjs` | Optional acquired resident capability (70,243 bytes): supervisor, admission map and reconciler, single-use standby workers, detached per-job workers, Environment Hosts and warm tenants, pins and prune, socket protocol, recovery, cancellation. Exports `request`, `recover`, `start`, CLI. | Any persistence/job/supervisor change | Core byte budget (counted separately) | `manifest.json` `resident` recipe, `tests/resident*.mjs`, `tests/package-smoke.mjs` | `node tests/resident.mjs` 41/41; `node tests/resident-env.mjs` 21/21 | `PERSISTENT-NATIVE.md` |
 | `capabilities/cartographer.mjs` | v0.7 acquired planner: local Node corpus → deterministic `plot.closure/1` plan; never executes package code | Dependency planning | Installation, publication | `capabilities/assembler.mjs`, bootstrap | `node tests/cartographer.mjs` | `docs/V07-CONTRACTS.md` §10 |
+| `adapters/` | Extension surface: `plot` CLI and root manager (`cli/plot.mjs`), MCP server (`mcp/server.mjs`, shells out to the CLI), agent skill | User or agent front door | Seed or capability behavior; adds no core bytes | `main.js`, `capabilities/*` | `node adapters/test/cli.mjs` 19/19; `node adapters/test/mcp.mjs` 11/11 | `adapters/README.md` |
 | `manifest.json` | Default demo plot: hosts, trusted execution, capabilities (`samples`, `analysis`, `resident`), Python tenant, steps | Changing the shipped demo or recipe grammar examples | Recipe semantics (`src/plot.mjs`) | `node main.js`, package-smoke | `node main.js` (needs host Python) | `STAGE-1.md` |
 | `package.json` | Version and npm script aliases (`go`, `build`, `test`, `bench`, `resident`). No dependencies by law. | Version bump | Runtime behavior | All docs citing version | Gate | `docs/CONTEXT.md` |
 | `STAGE-1.md` | v0.5 acquisition/view/Python/TAR contract (2026-10-14) | Acquisition, views, tenants, archives | Interruption recovery and resident (superseded by PERSISTENT-NATIVE) | `src/plot.mjs`, integration tests | Integration suite | Source |
@@ -58,13 +73,13 @@
 | `baseline/` | Frozen lineage: v0.4 audit (`REPORT.md`, `plot_probe.py`, `observed-results.json`, example plot), `somnus-plot-v0.5.zip`, `v0.5-evidence/` | Lineage questions | Current behavior | Contract docs cite it | **Never edit** | — |
 | `docs/Plot-Fable.md` | Constitutional narrative and v0.7 direction ("The Seventh Flash") | Before any architectural or scope decision | Measured claims (defer to evidence) | `docs/MEMORY.md`, `TASK.md` queue | Operator-owned | MEMORY |
 | `scripts/gate.sh` | Integrated gate (disposable copy by default; `--bench`; `--evidence` in place) | Before landing anything | Test semantics | All tests | `gate: PASS` | Handoff |
-| `PLAN.md` | v0.7 master architecture plan (operator-supplied) | Scope, laws 11–12, acceptance matrix §8 | Behavior (source wins) | `TASK.md`, contracts | Review | `docs/V07-CONTRACTS.md` |
+| `PLAN.md` † | v0.7 master architecture plan (operator-supplied) | Scope, laws 11–12, acceptance matrix §8 | Behavior (source wins) | `TASK.md`, contracts | Review | `docs/V07-CONTRACTS.md` |
 | `ARCHITECTURE.md` | Living spec (v1.0, 2026-11-05): topology, component catalog, `.grave/` schemas, lock order, trust model, validation and host matrix (incl. arm64 partial run) | Orienting on the whole system; citing structure | Measurements (evidence wins), wire formats (contracts win) | All source, contracts, evidence | Re-check after any source or `--evidence` change | `WHITEPAPER.md` |
 | `WHITEPAPER.md` | v0.7 whitepaper (v1.1, closeout); every v0.7 number copied from `evidence/`; open items in App C | Citing v0.7 design or results in prose | Measurements (evidence wins) | `evidence/`, contracts | Re-check against evidence after any `--evidence` run | `evidence/RESULTS.md` |
 | `docs/V07-CONTRACTS.md` | Frozen v0.7 shared interfaces: lock order, pins, request IDs, lifecycles, closure schema, workloads, ownership | Before any v0.7 packet | Implementation | Every v0.7 lane | Amendment row + consumers updated | Packet |
-| `TASK.md` | Active and queued packets | Assignment | Design semantics | NOTEPAD, CONTEXT | `validate-packet` | Packet |
-| `docs/CONTEXT.md` / `docs/NOTEPAD.md` / `docs/MEMORY.md` | Current snapshot / append-only log / durable law | See session entry | — | Each other | Synchronized after state change | — |
-| `filetree.md` | Whole-repo topology map | Reorientation, after structural change | Task routing, authority | All roots | Refresh after add/move/delete | This router |
+| `TASK.md` † | Active and queued packets | Assignment | Design semantics | NOTEPAD, CONTEXT | `validate-packet` | Packet |
+| `docs/CONTEXT.md` † / `docs/NOTEPAD.md` † / `docs/MEMORY.md` † | Current snapshot / append-only log / durable law | See session entry | — | Each other | Synchronized after state change | — |
+| `filetree.md` † | Whole-repo topology map | Reorientation, after structural change | Task routing, authority | All roots | Refresh after add/move/delete | This router |
 | `.grave/`, `data.json` (runtime, gitignored) | Plot state created by running a plot at this root | Debugging a local run | Anything in git | `src/plot.mjs`, resident | — | Delete freely only if created by your own run |
 
 ## Local authority and contradiction route
@@ -78,7 +93,7 @@
 | Product scope | Operator + `docs/Plot-Fable.md` | Operator | `TASK.md` | — | Operator direction wins over the fable's recommendations; the fable wins over generic convention. |
 | History | — | `baseline/`, NOTEPAD | — | — | Append or preserve; never rewrite. |
 
-Record a real contradiction in `docs/CONTEXT.md` under "Open contradictions" and route a decision to the operator rather than guessing.
+Record a real contradiction in `docs/CONTEXT.md` † under "Open contradictions" (or report it) and route a decision to the operator rather than guessing.
 
 ## Hard laws (all packets)
 
@@ -92,11 +107,7 @@ Record a real contradiction in `docs/CONTEXT.md` under "Open contradictions" and
 
 ## Packet route
 
-Packets live in `TASK.md`. The active packet is named in its "Current execution state" table. Every packet has, in order: Mission, Required Reads, Invariant, Surfaces, Hard Bans, Validation, Exit, Handoff. A DRAFT packet is not executable until the operator dispatches it. Validate a packet with:
-
-~~~
-node ~/.factory/skills/somnus-accelerate/scripts/validate-packet.mjs TASK.md
-~~~
+Packets live in `TASK.md` †. The active packet is named in its "Current execution state" table. Every packet has, in order: Mission, Required Reads, Invariant, Surfaces, Hard Bans, Validation, Exit, Handoff. A DRAFT packet is not executable until the operator dispatches it.
 
 ## Implementation, evidence, and validation route
 
@@ -107,7 +118,7 @@ node ~/.factory/skills/somnus-accelerate/scripts/validate-packet.mjs TASK.md
 | New capability recipe or acquired module | `capabilities/`, `manifest.json` example, package-smoke deployed set if shipped | `scripts/gate.sh`; bytes counted separately from core |
 | Performance claim | Benchmark file, then `scripts/gate.sh --evidence` | New `evidence/RESULTS.md` with host stated |
 | Report wording | `tests/report.mjs` (not `evidence/RESULTS.md`) | `node tests/report.mjs` |
-| New/moved/deleted files | `filetree.md`, this router | Gate + topology refresh |
+| New/moved/deleted files | `filetree.md` †, this router | Gate + topology refresh |
 | Version bump | `package.json`, `manifest.json`, `README.md`, contract doc for the version, `tests/report.mjs` title | Gate |
 
 Primary gate (does not touch tracked files):
@@ -122,11 +133,13 @@ Prerequisites: Node ≥ 22, `python3` with `venv`, `pip` and headers (`Python.h`
 
 Before a state-changing packet is landed:
 
+Steps marked † apply only where that document exists.
+
 1. Run `scripts/gate.sh` and repair real failures.
 2. Regenerate coupled outputs (`main.js`, evidence when claims change).
-3. Append one entry to `docs/NOTEPAD.md` in its stated format.
-4. Refresh `docs/CONTEXT.md`; add to `docs/MEMORY.md` only durable law.
-5. Mark the packet landed in `TASK.md` and name the next packet.
-6. Refresh `filetree.md` after structural changes.
+3. † Append one entry to `docs/NOTEPAD.md` in its stated format.
+4. † Refresh `docs/CONTEXT.md`; add to `docs/MEMORY.md` only durable law.
+5. † Mark the packet landed in `TASK.md` and name the next packet.
+6. † Refresh `filetree.md` after structural changes.
 
-The next agent starts here, then the newest NOTEPAD entry, then the active packet.
+The next agent starts here, then the newest NOTEPAD entry and the active packet where present, otherwise `ARCHITECTURE.md`.

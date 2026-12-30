@@ -5,7 +5,7 @@
 # because the tests rewrite evidence/*.json and build.mjs rewrites main.js.
 # The evidence of record is therefore never replaced by an ordinary gate run.
 #
-#   scripts/gate.sh             build determinism + byte ceiling + integration/resident checks + clean-package smoke
+#   scripts/gate.sh             build determinism + byte ceiling + every suite + clean-package smoke + adapters
 #   scripts/gate.sh --bench     the above plus both benchmark suites (still in the disposable copy)
 #   scripts/gate.sh --evidence  run everything in place, sequentially, and regenerate
 #                               evidence/*.json, *.log and evidence/RESULTS.md
@@ -58,6 +58,8 @@ step assembler node tests/assembler.mjs
 step bootstrap node tests/bootstrap.mjs
 step e2e node tests/e2e.mjs
 step package-smoke sh -c 'node tests/package-smoke.mjs >/dev/null'
+step adapters-cli node adapters/test/cli.mjs
+step adapters-mcp node adapters/test/mcp.mjs
 if [ "$mode" = "--bench" ]; then
   step benchmark node tests/benchmark.mjs
   step resident-benchmark node tests/resident-benchmark.mjs

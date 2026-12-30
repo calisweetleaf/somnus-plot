@@ -27,6 +27,11 @@ try {
   await check('tools/list exposes the plot verbs with schemas', async () => { const t = (await rpc('tools/list')).result.tools; assert(t.length >= 18 && t.every(x => x.inputSchema?.type === 'object'), String(t.length)); assert(t.find(x => x.name === 'plot_maintain').annotations.destructiveHint, 'maintain not destructive'); });
   await check('unknown method is a JSON-RPC error', async () => { const r = await rpc('nope/nope'); assert(r.error?.code === -32601, JSON.stringify(r)); });
   await check('plot_init creates a project root', async () => { const r = await call('plot_init', { dir: proj, name: 'proj' }); assert(!r.isError && r.structuredContent.scope === 'project', r.content[0].text); });
+  await check('plot_init deep needs pythonUrl and passes it through', async () => {
+    const d = path.join(tmp, 'deep-py'), bad = await call('plot_init', { dir: d, python: 'deep' }); assert(bad.isError === true, JSON.stringify(bad));
+    const ok = await call('plot_init', { dir: d, python: 'deep', pythonUrl: '/x/py.tgz' }); assert(!ok.isError, ok.content[0].text);
+    assert(JSON.parse(fs.readFileSync(path.join(d, '.plot', 'manifest.json'), 'utf8')).tenants.python.url === '/x/py.tgz', 'url not recorded');
+  });
   await check('plot_env_make provisions a view in that root', async () => { const r = await call('plot_env_make', { cwd: proj, name: 'tools', spec: { use: [] } }); assert(!r.isError && r.structuredContent.schema === 1, r.content[0].text); });
   await check('plot_run returns foreground output', async () => { const r = await call('plot_run', { cwd: proj, view: 'tools', cmd: 'node', args: ['-e', 'console.log(6*7)'] }); assert(!r.isError && /42/.test(r.content[0].text), r.content[0].text); });
   await check('plot_run failure is isError, not a protocol error', async () => { const r = await call('plot_run', { cwd: proj, view: 'tools', cmd: 'node', args: ['-e', 'process.exit(3)'] }); assert(r.isError === true, JSON.stringify(r)); });

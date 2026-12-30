@@ -2,23 +2,19 @@
 /.grave/
 /data.json
 
-/Plot-Fable.md
-.gitignore
-/.factory
-/.colony
-/.surgeon
-
-docs/NOTEPAD.md
-docs/MEMORY.md
-docs/CONTEXT.md
-/zip-archives
-/.gitignore
-
+# Operator-local working documents. They exist on the operator's machine, not in a public clone.
 /PLAN.md
-/STAGE-1.md
-/SWARM.md
 /TASK.md
-current-raw-tree.md
-filetree.md
-/whitepaper
-/zip-archives
+/filetree.md
+/docs/CONTEXT.md
+/docs/MEMORY.md
+/docs/NOTEPAD.md
+/Plot-Fable.md
+/whitepaper/
+
+# Agent tooling and packaged snapshots.
+/.factory/
+/.colony/
+/.surgeon/
+/zip-archives/
+/*.zip

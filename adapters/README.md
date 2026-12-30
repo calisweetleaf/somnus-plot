@@ -7,9 +7,9 @@ The order is fixed: **a full package CLI first**, then agent surfaces (skills, M
 | Path | What it is | Status |
 | --- | --- | --- |
 | `package.json` | `somnus-plot-cli` 0.1.0, `bin: plot`, zero dependencies | Landed |
-| `cli/plot.mjs` | The `plot` command: global manager + front door to seed, resident, cartographer, assembler, bootstrap | Landed, 17/17 checks |
+| `cli/plot.mjs` | The `plot` command: global manager + front door to seed, resident, cartographer, assembler, bootstrap | Landed, 19/19 checks |
 | `test/cli.mjs` | Real-process checks (throwaway `PLOT_HOME`, real resident jobs and sessions) | Landed |
-| `mcp/server.mjs` | MCP server (stdio, JSON-RPC 2.0, protocol 2025-06-18), 19 tools that shell out to the same `plot` CLI | Landed, 10/10 checks |
+| `mcp/server.mjs` | MCP server (stdio, JSON-RPC 2.0, protocol 2025-06-18), 19 tools that shell out to the same `plot` CLI | Landed, 11/11 checks |
 | `skills/plot/SKILL.md` | When-to-invoke note for coding agents | Landed |
 
 ## Install
@@ -60,6 +60,7 @@ required, an empty default view, and the `resident` recipe pointed at this distr
 
 ```
 plot init [DIR] [--name N] [--python shallow|deep]    project root at DIR/.plot
+          deep also needs --python-url URL|PATH; --python-sha256 HEX is optional
 plot init --global                                     shared global root
 plot adopt DIR [--name N] · plot roots · plot which · plot forget NAME|DIR
 plot maintain [--apply] [--max-age-days N] [--jobs-days N]    prune every managed root; dry run by default
@@ -109,6 +110,6 @@ the resident prune contract (tombstone intents first); it never touches a pinned
 ## Verify
 
 ```sh
-node adapters/test/cli.mjs     # 17/17 on Linux aarch64, Node v22.23.3 (2026-11-05)
-node adapters/test/mcp.mjs     # 10/10, same host
+node adapters/test/cli.mjs     # 19/19 on Linux x64, Node v22.24.0 (2026-12-30)
+node adapters/test/mcp.mjs     # 11/11, same host; both also run in scripts/gate.sh
 ```

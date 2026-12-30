@@ -46,7 +46,7 @@
 **Author:** Daeron Blackfyre and the Wonderful Mailmen in the Mail-Room
 **Program:** Somnus Flash (Plot is the first Flash experiment; see `docs/Plot-Fable.md`)
 **Version described:** somnus-plot `0.7.0` "The Seventh Flash", closed 2026-10-22 by operator acceptance with named exceptions
-**This document:** v1.2, 2026-11-05
+**This document:** v1.3, 2026-12-30
 **Classification:** INTERNAL (default)
 
 This file is the **architecture spec** for Plot. It describes what the code on disk does. It does not replace the source, the tests or the evidence, and when it disagrees with them, they win.
@@ -56,15 +56,17 @@ This file is the **architecture spec** for Plot. It describes what the code on d
 | `ARCHITECTURE.md` | Living spec. Topology, components, schemas, contracts, hazards, evidence pointers |
 | `AGENTS.md` | Session bootstrap and execution router. Not runtime |
 | `docs/Plot-Fable.md` | Constitutional narrative. Operator canon |
-| `docs/MEMORY.md` | Durable laws and vocabulary |
+| `docs/MEMORY.md` † | Durable laws and vocabulary |
 | `docs/V07-CONTRACTS.md` | Frozen v0.7 shared interfaces (contracts v1.10). Authoritative for wire/disk formats |
 | `STAGE-1.md` | Acquisition, view and Python-tenant contract (v0.5 origin, still current) |
 | `PERSISTENT-NATIVE.md` | Resident command surface, ownership, recovery and limits (v0.6 origin, v0.7 additions) |
 | `WHITEPAPER.md` | v0.7 closeout paper (v1.1). Measured tables and open items O-1..O-19 |
-| `PLAN.md` | v0.6 → v0.7 design history. Not current authority |
-| `TASK.md` | Packet board (P07-00..P07-09, all landed) |
-| `docs/NOTEPAD.md` | Append-only execution ledger |
+| `PLAN.md` † | v0.6 → v0.7 design history. Not current authority |
+| `TASK.md` † | Packet board (P07-00..P07-09, all landed) |
+| `docs/NOTEPAD.md` † | Append-only execution ledger |
 | `evidence/` | Generated evidence of record (2026-10-22). Never hand-edited |
+
+† Operator-local working document, not in a public clone. The laws are reproduced in §1.2; the v0.7 plan is in `attachments/`.
 
 | Label | Meaning |
 | --- | --- |
@@ -338,7 +340,7 @@ Recipes pin Node 24.22.0 (official binaries), CPython 3.12.15 (python-build-stan
 
 ### 4.7 `build.mjs` and `scripts/gate.sh`
 
-`build.mjs` compacts `src/plot.mjs` into `main.js`, prints `{"core_bytes","ceiling_bytes"}` and fails above 9,063. Comments are stripped, so source comments cost no core bytes. `gate.sh` copies the tree into a disposable temp dir (tests rewrite evidence and `main.js`), checks that the rebuild equals the committed `main.js`, then runs integration → resident → resident-env → cartographer → assembler → bootstrap → e2e → package-smoke. `--bench` adds benchmarks. `--evidence` runs in place and regenerates `evidence/`.
+`build.mjs` compacts `src/plot.mjs` into `main.js`, prints `{"core_bytes","ceiling_bytes"}` and fails above 9,063. Comments are stripped, so source comments cost no core bytes. `gate.sh` copies the tree into a disposable temp dir (tests rewrite evidence and `main.js`), checks that the rebuild equals the committed `main.js`, then runs integration → resident → resident-env → cartographer → assembler → bootstrap → e2e → package-smoke → adapters. `--bench` adds benchmarks. `--evidence` runs in place and regenerates `evidence/`.
 
 ### 4.8 Tests
 
@@ -359,7 +361,7 @@ No mocks: real processes, sockets, wheels, a compiled CPython extension, and rea
 
 ### 4.9 `adapters/` — extension surface (added 2026-11-05)
 
-`somnus-plot-cli` 0.1.0, `bin: plot`, zero dependencies. A front door over the seed and the four capabilities, plus a manager that keeps `plot.registry/1` at `$PLOT_HOME/registry.json` (default `~/.plot`) listing one shared global root and any number of per-project `.plot/` roots. Root resolution: `--root` → `--global` → `PLOT_ROOT` → nearest `.plot/` up the tree → global. Project resolution reads the filesystem, so the registry is an index and never an authority. Objects are reused within a root's grave, not across roots. It adds nothing to `main.js` and edits nothing under `src/` or `capabilities/`. CONFIRMED by `adapters/test/cli.mjs` 17/17 (Linux aarch64, Node v22.23.3), which covers real resident jobs and a persistent Node session. The MCP server (`adapters/mcp/server.mjs`, stdio JSON-RPC 2.0, 19 tools, each a child run of the same CLI) is CONFIRMED by `adapters/test/mcp.mjs` 10/10, and `skills/plot/SKILL.md` gives agents a short when-to-invoke note. Details: `adapters/README.md`.
+`somnus-plot-cli` 0.1.0, `bin: plot`, zero dependencies. A front door over the seed and the four capabilities, plus a manager that keeps `plot.registry/1` at `$PLOT_HOME/registry.json` (default `~/.plot`) listing one shared global root and any number of per-project `.plot/` roots. Root resolution: `--root` → `--global` → `PLOT_ROOT` → nearest `.plot/` up the tree → global. Project resolution reads the filesystem, so the registry is an index and never an authority. Objects are reused within a root's grave, not across roots. It adds nothing to `main.js` and edits nothing under `src/` or `capabilities/`. CONFIRMED by `adapters/test/cli.mjs` 19/19 (Linux x64, Node v22.24.0), which covers real resident jobs and a persistent Node session. The MCP server (`adapters/mcp/server.mjs`, stdio JSON-RPC 2.0, 19 tools, each a child run of the same CLI) is CONFIRMED by `adapters/test/mcp.mjs` 11/11, and `skills/plot/SKILL.md` gives agents a short when-to-invoke note. Details: `adapters/README.md`.
 
 ---
 
@@ -652,6 +654,7 @@ This document does not define the Flash Program, Flash Packs or a Flash package 
 
 | Date | Doc | Change |
 | --- | --- | --- |
+| 2026-12-30 | v1.3 | §4.7/§4.9: adapter suites join the gate; `plot init --python deep` requires a source; operator-local documents marked |
 | 2026-11-05 | v1.2 | §4.9: MCP server + agent skill landed |
 | 2026-11-05 | v1.1 | Added §4.9 adapters (`plot` CLI + global manager) and `plot.registry/1` |
 | 2026-11-05 | v1.0 | First consolidated spec for v0.7.0, written against the shipped tree (closeout 2026-10-22). Adds the arm64 reproduction (§9.3) and the `sample-plan.json` arch defect (§6.6) |

@@ -31,8 +31,8 @@ export const TOOLS = {
   plot_which: { description: 'Show which plot root a directory resolves to and why.', inputSchema: obj(), argv: () => ['which'], readOnly: true },
   plot_init: {
     description: 'Create and register a plot root: a project root at DIR/.plot, or the shared global root.',
-    inputSchema: obj({ dir: str('Project directory (absolute). Ignored with global.'), name: str('Registry name'), python: { type: 'string', enum: ['shallow', 'deep'] } }),
-    argv: i => ['init', ...(i.global ? ['--global'] : i.dir ? [i.dir] : []), ...(i.name ? ['--name', i.name] : []), ...(i.python ? ['--python', i.python] : [])],
+    inputSchema: obj({ dir: str('Project directory (absolute). Ignored with global.'), name: str('Registry name'), python: { type: 'string', enum: ['shallow', 'deep'] }, pythonUrl: str('Standalone CPython .tar.gz URL or path. Required when python is deep.'), pythonSha256: str('Expected sha256 of that archive') }),
+    argv: i => ['init', ...(i.global ? ['--global'] : i.dir ? [i.dir] : []), ...(i.name ? ['--name', i.name] : []), ...(i.python ? ['--python', i.python] : []), ...(i.pythonUrl ? ['--python-url', i.pythonUrl] : []), ...(i.pythonSha256 ? ['--python-sha256', i.pythonSha256] : [])],
   },
   plot_env_list: { description: 'List named views (environments) in the resolved root.', inputSchema: obj(), argv: () => ['env', 'list'], readOnly: true },
   plot_env_show: { description: 'Show one view: host, assets, interpreter, package layer, state dir.', inputSchema: obj({ name: str('View name') }, ['name']), argv: i => ['env', 'show', i.name], readOnly: true },
