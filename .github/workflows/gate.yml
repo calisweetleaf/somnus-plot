@@ -47,3 +47,5 @@ jobs:
           Remove-Item -Recurse -Force .grave, data.json -ErrorAction SilentlyContinue
           $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'node.exe')) }) -join ';'
           .\up.ps1
+      - name: up with no Python on PATH (fetches the pinned one)
+        run: node scripts/ci-no-python.mjs
