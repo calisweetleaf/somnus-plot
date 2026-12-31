@@ -26,6 +26,7 @@ try {
   s.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
   await check('tools/list exposes the plot verbs with schemas', async () => { const t = (await rpc('tools/list')).result.tools; assert(t.length >= 18 && t.every(x => x.inputSchema?.type === 'object'), String(t.length)); assert(t.find(x => x.name === 'plot_maintain').annotations.destructiveHint, 'maintain not destructive'); });
   await check('unknown method is a JSON-RPC error', async () => { const r = await rpc('nope/nope'); assert(r.error?.code === -32601, JSON.stringify(r)); });
+  await check('plot_up builds a fresh directory and reports it', async () => { const d = path.join(tmp, 'up-dir'); fs.mkdirSync(d); const r = await call('plot_up', { dir: d }); assert(!r.isError && JSON.parse(r.content[0].text.trim().split('\n').pop()).via === 'created', r.content[0].text); });
   await check('plot_init creates a project root', async () => { const r = await call('plot_init', { dir: proj, name: 'proj' }); assert(!r.isError && r.structuredContent.scope === 'project', r.content[0].text); });
   await check('plot_init deep needs pythonUrl and passes it through', async () => {
     const d = path.join(tmp, 'deep-py'), bad = await call('plot_init', { dir: d, python: 'deep' }); assert(bad.isError === true, JSON.stringify(bad));

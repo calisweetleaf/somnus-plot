@@ -1,0 +1,14 @@
+#!/bin/sh
+# Somnus Plot in one command:  ./up [DIR] [--view NAME] [--no-run] [--offline] [--kit DIR]
+# Uses the machine's Node 22+ if there is one; otherwise bootstrap/plot.sh fetches the pinned
+# build into this folder's .grave/host. Then `plot up` does the rest.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd -P)
+if [ -z "${PLOT_NODE:-}" ] && command -v node >/dev/null 2>&1 &&
+   node -e 'process.exit(process.versions.node.split(".")[0] >= 22 ? 0 : 1)' 2>/dev/null; then
+  PLOT_NODE=$(command -v node)
+fi
+if [ -n "${PLOT_NODE:-}" ]; then node=$PLOT_NODE
+else node=$(PLOT_ROOT="$here" sh "$here/bootstrap/plot.sh" --node-path); fi
+PATH="$(dirname "$node"):$PATH"; export PATH
+exec "$node" "$here/adapters/cli/plot.mjs" up "$@"

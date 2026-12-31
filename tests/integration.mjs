@@ -122,7 +122,7 @@ with tarfile.open(sys.argv[1],'w:gz',format=tarfile.USTAR_FORMAT,dereference=Tru
  t.add(sys.executable,arcname='python/bin/python3')
  lib=pathlib.Path(sysconfig.get_path('stdlib'))
  for root,dirs,files in os.walk(lib):
-  dirs[:]=[d for d in dirs if d not in ('site-packages','__pycache__','test','tests','idlelib','tkinter','ensurepip')]
+  dirs[:]=[d for d in dirs if d not in ('site-packages','dist-packages','__pycache__','test','tests','idlelib','tkinter','ensurepip')]
   for f in files:
    src=pathlib.Path(root)/f
    if not src.is_symlink():t.add(src,arcname='python/lib/python'+str(sys.version_info.major)+'.'+str(sys.version_info.minor)+'/'+str(src.relative_to(lib)),recursive=False)

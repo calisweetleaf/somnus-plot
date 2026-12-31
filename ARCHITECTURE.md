@@ -46,7 +46,7 @@
 **Author:** Daeron Blackfyre and the Wonderful Mailmen in the Mail-Room
 **Program:** Somnus Flash (Plot is the first Flash experiment; see `docs/Plot-Fable.md`)
 **Version described:** somnus-plot `0.7.0` "The Seventh Flash", closed 2026-10-22 by operator acceptance with named exceptions
-**This document:** v1.3, 2026-12-30
+**This document:** v1.4, 2026-12-31
 **Classification:** INTERNAL (default)
 
 This file is the **architecture spec** for Plot. It describes what the code on disk does. It does not replace the source, the tests or the evidence, and when it disagrees with them, they win.
@@ -363,6 +363,8 @@ No mocks: real processes, sockets, wheels, a compiled CPython extension, and rea
 
 `somnus-plot-cli` 0.1.0, `bin: plot`, zero dependencies. A front door over the seed and the four capabilities, plus a manager that keeps `plot.registry/1` at `$PLOT_HOME/registry.json` (default `~/.plot`) listing one shared global root and any number of per-project `.plot/` roots. Root resolution: `--root` → `--global` → `PLOT_ROOT` → nearest `.plot/` up the tree → global. Project resolution reads the filesystem, so the registry is an index and never an authority. Objects are reused within a root's grave, not across roots. It adds nothing to `main.js` and edits nothing under `src/` or `capabilities/`. CONFIRMED by `adapters/test/cli.mjs` 19/19 (Linux x64, Node v22.24.0), which covers real resident jobs and a persistent Node session. The MCP server (`adapters/mcp/server.mjs`, stdio JSON-RPC 2.0, 19 tools, each a child run of the same CLI) is CONFIRMED by `adapters/test/mcp.mjs` 11/11, and `skills/plot/SKILL.md` gives agents a short when-to-invoke note. Details: `adapters/README.md`.
 
+`plot up` (2026-12-31) is the one-command path: pick the plot, ask the seed for its plan, fetch the pinned CPython through bootstrap only when this host cannot supply a shallow one, provision, run. `./up` and `up.ps1` add the Node-absent entry through `bootstrap/plot.*`. `scripts/pack.mjs` writes the shipped folder with `plot.pack/1` (`pack.json`: size and sha256 per file, unsigned). CONFIRMED by `adapters/test/up.mjs` 6/6 on Linux x64, plus one manual run that fetched CPython 3.12.15 with no Python on PATH.
+
 ---
 
 ## 5. DATA STRUCTURES AND SCHEMAS
@@ -654,6 +656,7 @@ This document does not define the Flash Program, Flash Packs or a Flash package 
 
 | Date | Doc | Change |
 | --- | --- | --- |
+| 2026-12-31 | v1.4 | §4.9: `plot up`, `./up`, `up.ps1`, `scripts/pack.mjs`; integration deep-runtime fixture skips `dist-packages` |
 | 2026-12-30 | v1.3 | §4.7/§4.9: adapter suites join the gate; `plot init --python deep` requires a source; operator-local documents marked |
 | 2026-11-05 | v1.2 | §4.9: MCP server + agent skill landed |
 | 2026-11-05 | v1.1 | Added §4.9 adapters (`plot` CLI + global manager) and `plot.registry/1` |

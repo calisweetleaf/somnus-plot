@@ -183,6 +183,95 @@ function currentIncarnation(root, name) {
   return readJson(path.join(root, '.grave', 'resident', 'envs', name, 'current.json'), null)?.incarnation ?? null;
 }
 
+// ---------- up: from nothing to a running environment ----------
+
+// Pinned tools that bootstrap put under this root. They go first on PATH so that `run`, `env` and
+// `session` find the same interpreter `up` built with.
+function useAcquiredTools(root) {
+  const dir = path.join(root, '.grave', 'host');
+  let names = []; try { names = fs.readdirSync(dir).filter(n => n.startsWith('python-')).sort(); } catch { return false; }
+  for (const n of names) {
+    const marker = readJson(path.join(dir, n, '.plot-host.json'), null);
+    if (!marker) continue;
+    const bin = path.join(dir, n, marker.bin ?? path.dirname(marker.exe));
+    const parts = (process.env.PATH || '').split(path.delimiter);
+    if (parts[0] !== bin) process.env.PATH = [bin, ...parts].join(path.delimiter);
+    return true;
+  }
+  return false;
+}
+
+// A manifest.json is only a plot when it says how it executes; browsers and web apps use the same file name.
+const isPlotManifest = dir => { try { return typeof readJson(path.join(dir, 'manifest.json'), null)?.execution === 'string'; } catch { return false; } };
+
+// Whether this machine can supply a shallow Python recipe: the interpreters the seed tries, in its order.
+function hostPython(recipe) {
+  const want = recipe.python, probe = `import sys, venv${want.pip === false ? '' : ', ensurepip'}; print(sys.version)`;
+  for (const [cmd, pre] of want.command ? [[want.command, []]] : [['python3', []], ['python', []], ['py', ['-3']]]) {
+    const r = spawnSync(cmd, [...pre, '-I', '-c', probe], { encoding: 'utf8' });
+    if (r.status === 0 && (!want.version || r.stdout.startsWith(want.version))) return cmd;
+  }
+  return null;
+}
+
+// bootstrap reports one JSON line on stdout; its progress stays on the terminal.
+function bootstrap(args) {
+  const r = spawnSync(process.execPath, [CAP('bootstrap'), ...args], { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', maxBuffer: 64 << 20 });
+  if (r.error) throw r.error;
+  let out = null; try { out = JSON.parse(r.stdout.trim().split('\n').pop()); } catch {}
+  if (r.status !== 0 || !out) fail(out?.error?.message ?? 'bootstrap failed', { status: r.status, ...(out?.error ? { code: out.error.code } : {}) });
+  return out;
+}
+
+function upRoot(flags, dir, home, cwd) {
+  if (flags.root || flags.global) return resolveRoot(flags, { home, cwd });
+  fs.existsSync(dir) || fail('no such directory', { dir });
+  if (isPlotManifest(dir)) return { root: fs.realpathSync(dir), via: 'manifest' };
+  const found = nearestProject(dir);
+  if (found) return { root: fs.realpathSync(found), via: 'project' };
+  const base = path.basename(dir).replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 55) || 'plot';
+  const root = fs.realpathSync(initRoot(path.join(dir, PROJECT_DIR), base));
+  const taken = loadRegistry(home).roots.some(x => x.name === base && x.path !== root);
+  register(home, { name: taken ? `${base}-${randomUUID().slice(0, 8)}` : base, path: root, scope: 'project', project: dir });
+  return { root, via: 'created' };
+}
+
+async function up(args, flags, { home, cwd, say }) {
+  const started = Date.now(), noRun = has(args, '--no-run'), offline = has(args, '--offline');
+  const kit = take(args, '--kit'), view = take(args, '--view') ?? 'default';
+  validName(view);
+  args.length > 1 && fail('up takes at most one directory', { args });
+  const [major] = process.versions.node.split('.').map(Number);
+  major >= 22 || fail('plot up needs Node 22 or newer; the ./up launcher fetches a pinned one', { node: process.versions.node });
+  fs.existsSync(CORE) || fail('seed not found', { core: CORE });
+
+  const { root, via } = upRoot(flags, path.resolve(cwd, args[0] ?? '.'), home, cwd);
+  say(`plot ${via === 'created' ? 'created' : 'found'} at ${root}`);
+  const manifest = readJson(path.join(root, 'manifest.json'), {});
+  let python = useAcquiredTools(root) ? 'acquired' : 'none';
+
+  const { openPlot } = await loadCore(), plot = openPlot(root);
+  const need = plot.plan().find(x => x.recipe.python && (x.recipe.python.depth ?? 'shallow') === 'shallow');
+  if (need) {
+    if (hostPython(need.recipe)) python = python === 'acquired' ? python : 'host';
+    else {
+      need.recipe.python.command && fail('the manifest names a Python that cannot build this environment', { command: need.recipe.python.command });
+      say('no usable Python on this machine; fetching the pinned one');
+      bootstrap(['acquire', 'python', '--root', root, ...(kit ? ['--kit', path.resolve(cwd, kit)] : []), ...(offline ? ['--offline'] : [])]);
+      useAcquiredTools(root) && hostPython(need.recipe) || fail('the fetched Python cannot build this environment', { wanted: need.recipe.python.version ?? null });
+      python = 'acquired';
+    }
+  }
+
+  say(`building view "${view}"`);
+  await plot.provision(view);
+  const steps = noRun ? 0 : (manifest.steps?.length ?? 0);
+  let exit = 0;
+  if (steps) { say(`running ${steps} step${steps > 1 ? 's' : ''}`); exit = passthrough(CORE, ['--root', root, 'run', view]); }
+  touch(home, root);
+  return { ok: exit === 0, root, via, view, python, steps, exit, ms: Date.now() - started };
+}
+
 // ---------- argument parsing ----------
 
 const GLOBAL_FLAGS = new Set(['--root', '--global', '--json']);
@@ -222,6 +311,11 @@ const HELP = `plot ${VERSION} — Somnus Plot adapter (fronts ${DIST})
 Root selection (before the command):  --root DIR | --global
   default: PLOT_ROOT, else nearest ./.plot up the tree, else the global root (${'$'}PLOT_HOME/global)
 
+One command
+  plot up [DIR] [--view NAME] [--no-run] [--offline] [--kit DIR]
+            use DIR's plot (or make DIR/.plot), fetch Python if this machine cannot supply it,
+            build the view, run the manifest's steps
+
 Manager
   plot init [DIR] [--name N] [--python shallow|deep]   make DIR/.plot a project root (default cwd)
             deep also needs --python-url URL|PATH, and takes --python-sha256 HEX
@@ -255,11 +349,18 @@ Capabilities (passthrough; --root is added for you where it applies)
 
 export async function main(argv, { home = managerHome(), cwd = process.cwd(), out = v => process.stdout.write(JSON.stringify(v, null, 2) + '\n') } = {}) {
   const { flags, cmd, args } = parseArgs(argv);
-  const root = (create = true) => { const r = resolveRoot(flags, { home, cwd, create }); touch(home, r.root); return r; };
+  const root = (create = true) => { const r = resolveRoot(flags, { home, cwd, create }); touch(home, r.root); useAcquiredTools(r.root); return r; };
 
   switch (cmd) {
     case 'help': case '--help': case '-h': process.stdout.write(HELP); return 0;
     case 'version': case '--version': out({ cli: VERSION, dist: DIST, seed: readJson(path.join(DIST, 'package.json'), {}).version }); return 0;
+
+    // One line of JSON last, after whatever the steps printed.
+    case 'up': {
+      const result = await up(args, flags, { home, cwd, say: m => process.stderr.write(`[plot up] ${m}\n`) });
+      process.stdout.write(JSON.stringify(result) + '\n');
+      return result.exit;
+    }
 
     case 'init': {
       const name = take(args, '--name'), python = pythonTenant(args);

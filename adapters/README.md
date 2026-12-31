@@ -7,9 +7,10 @@ The order is fixed: **a full package CLI first**, then agent surfaces (skills, M
 | Path | What it is | Status |
 | --- | --- | --- |
 | `package.json` | `somnus-plot-cli` 0.1.0, `bin: plot`, zero dependencies | Landed |
-| `cli/plot.mjs` | The `plot` command: global manager + front door to seed, resident, cartographer, assembler, bootstrap | Landed, 19/19 checks |
+| `cli/plot.mjs` | The `plot` command: `up`, global manager + front door to seed, resident, cartographer, assembler, bootstrap | Landed, 19/19 checks |
+| `test/up.mjs` | `plot up`, the `./up` launcher and the shipped folder | Landed, 6/6 checks |
 | `test/cli.mjs` | Real-process checks (throwaway `PLOT_HOME`, real resident jobs and sessions) | Landed |
-| `mcp/server.mjs` | MCP server (stdio, JSON-RPC 2.0, protocol 2025-06-18), 19 tools that shell out to the same `plot` CLI | Landed, 11/11 checks |
+| `mcp/server.mjs` | MCP server (stdio, JSON-RPC 2.0, protocol 2025-06-18), 20 tools that shell out to the same `plot` CLI | Landed, 12/12 checks |
 | `skills/plot/SKILL.md` | When-to-invoke note for coding agents | Landed |
 
 ## Install
@@ -56,6 +57,25 @@ Managed roots get a minimal manifest: trusted execution, a shallow Python tenant
 required, an empty default view, and the `resident` recipe pointed at this distribution's
 `capabilities/resident.mjs` by absolute path (inside a managed root, `${root}` is the root).
 
+## `plot up`
+
+```
+plot up [DIR] [--view NAME] [--no-run] [--offline] [--kit DIR]
+```
+
+1. **Which plot.** `DIR` itself if its `manifest.json` has an `execution` field; else the nearest `.plot/`; else a new
+   `DIR/.plot`. A `manifest.json` belonging to another program (a browser extension, a web app) is left alone.
+2. **What is missing.** It asks the seed for the plan. Only if the plan needs a shallow Python and this machine cannot
+   supply one does it fetch the pinned CPython through `capabilities/bootstrap.mjs` into the root's `.grave/host/`.
+   Later `run`, `env` and `session` commands use that interpreter. It installs nothing on the system.
+3. **Build and run.** It provisions the view and runs the manifest's steps. The exit code is the step's.
+
+The last line on stdout is a JSON summary; progress goes to stderr. Steps are trusted native code: running
+`plot up` in a folder you downloaded runs what its manifest says, as `npm install` would.
+
+`./up` (and `up.ps1`) at the distribution root do the same without installing `plot`, and fetch a pinned Node first
+if the machine has none.
+
 ## Commands
 
 ```
@@ -89,7 +109,7 @@ MCP clients (Claude Code, Codex, OpenCode, anything that speaks stdio MCP):
 { "mcpServers": { "plot": { "command": "plot-mcp" } } }
 ```
 
-Tools: `plot_doctor`, `plot_roots`, `plot_which`, `plot_init`, `plot_env_list|show|make`, `plot_run`,
+Tools: `plot_up`, `plot_doctor`, `plot_roots`, `plot_which`, `plot_init`, `plot_env_list|show|make`, `plot_run`,
 `plot_resident`, `plot_job_submit|inspect|output|cancel`, `plot_session_open|exec|inspect|close`,
 `plot_plan_closure`, `plot_maintain`. Each takes optional `root`, `global`, `cwd`. Every tool runs the
 `plot` CLI as a child, so agents and humans hit the same verbs and the same root rules. A failing
@@ -111,5 +131,6 @@ the resident prune contract (tombstone intents first); it never touches a pinned
 
 ```sh
 node adapters/test/cli.mjs     # 19/19 on Linux x64, Node v22.24.0 (2026-12-30)
-node adapters/test/mcp.mjs     # 11/11, same host; both also run in scripts/gate.sh
+node adapters/test/mcp.mjs     # 12/12 (2026-12-31)
+node adapters/test/up.mjs      # 6/6 (2026-12-31); all three run in scripts/gate.sh
 ```

@@ -20,11 +20,33 @@ full permissions. Do not use it to isolate untrusted code.
 | `capabilities/assembler.mjs` | Install Python wheels and npm packages from local files, without pip or npm |
 | `capabilities/bootstrap.mjs` | Fetch pinned Node, Python and Git for a machine that lacks them |
 | `adapters/` | One `plot` command over all of the above, plus an MCP server and skill for agents |
+| `up`, `up.ps1` | One command from nothing to a running environment |
 
-The capabilities are separate tools. Nothing chains them automatically yet: `tests/e2e.mjs` shows the full
-bootstrap, plan, assemble and run sequence with a hand-written manifest.
+## One command
 
-## Start
+```sh
+./up                        # run this folder's demo
+/path/to/plot/up my-project # set up a project: uses its manifest.json, or makes my-project/.plot
+```
+
+Windows: `.\up.ps1`. It needs no Node or Python: what is missing is fetched at pinned versions into `.grave/`,
+and nothing is installed on the system. `--offline` refuses to fetch; `--no-run` builds without running.
+
+A manifest's steps are trusted native code, so read the `manifest.json` of a folder you did not write first.
+
+`up` uses the core and, when Python is missing, `bootstrap`. It does not yet drive the cartographer or assembler:
+`tests/e2e.mjs` shows that full sequence with a hand-written manifest.
+
+## A folder to ship
+
+```sh
+node scripts/pack.mjs ../somnus-plot-pack            # only what runs, plus pack.json (size and sha256 per file)
+node scripts/pack.mjs --verify ../somnus-plot-pack
+```
+
+`pack.json` is not signed. Compare the digest the command prints with one you got from somewhere you trust.
+
+## The `plot` command
 
 With Node 22 or newer, from this directory:
 
@@ -44,9 +66,7 @@ plot job stop                  # stops the supervisor; running jobs continue
 anything, `node main.js` runs the bundled Node and Python demo (needs host Python), and
 `node capabilities/resident.mjs` exposes the job commands directly.
 
-Without Node, `sh bootstrap/plot.sh` (or `bootstrap/plot.ps1` on Windows) obtains a pinned Node into
-`.grave/host/` and runs the same core. `node capabilities/bootstrap.mjs plan` shows what a host needs before
-anything is written.
+`node capabilities/bootstrap.mjs plan` shows what a host needs before anything is written.
 
 ## Platforms
 

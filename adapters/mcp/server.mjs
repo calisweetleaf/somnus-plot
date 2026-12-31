@@ -26,6 +26,12 @@ const strs = description => ({ type: 'array', items: { type: 'string' }, descrip
 
 // name -> { description, inputSchema, argv(input) -> plot CLI args, timeoutMs?, readOnly? }
 export const TOOLS = {
+  plot_up: {
+    description: "One step from nothing to a running environment: use DIR's plot (or create DIR/.plot), fetch a pinned Python if the machine cannot supply one, build the view and run the manifest's steps. Runs the manifest's commands as trusted native code.",
+    inputSchema: obj({ dir: str('Project directory (absolute). Defaults to cwd.'), view: str('View name'), noRun: { type: 'boolean', description: 'Build the view; run no steps.' }, offline: { type: 'boolean' } }),
+    argv: i => ['up', ...(i.dir ? [i.dir] : []), ...(i.view ? ['--view', i.view] : []), ...(i.noRun ? ['--no-run'] : []), ...(i.offline ? ['--offline'] : [])],
+    timeoutMs: 1800000, raw: true,
+  },
   plot_doctor: { description: 'Check node version, the Plot distribution, seed byte ceiling and the root registry.', inputSchema: obj(), argv: () => ['doctor'], readOnly: true },
   plot_roots: { description: 'List every managed plot root (global and per-project) with objects, views, jobs and sessions.', inputSchema: obj(), argv: () => ['roots'], readOnly: true },
   plot_which: { description: 'Show which plot root a directory resolves to and why.', inputSchema: obj(), argv: () => ['which'], readOnly: true },
