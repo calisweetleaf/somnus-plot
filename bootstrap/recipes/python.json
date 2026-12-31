@@ -16,7 +16,7 @@
    "-c",
    "import sys,sysconfig;print(sys.version.split()[0],sysconfig.get_config_var(\"SOABI\") or \"\")"
   ],
-  "expect": "^3\\.12\\.15 "
+  "expect": "^3\\.12\\.15( |$)"
  },
  "artifacts": [
   {

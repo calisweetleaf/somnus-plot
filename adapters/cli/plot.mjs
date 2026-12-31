@@ -219,7 +219,7 @@ function bootstrap(args) {
   const r = spawnSync(process.execPath, [CAP('bootstrap'), ...args], { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', maxBuffer: 64 << 20 });
   if (r.error) throw r.error;
   let out = null; try { out = JSON.parse(r.stdout.trim().split('\n').pop()); } catch {}
-  if (r.status !== 0 || !out) fail(out?.error?.message ?? 'bootstrap failed', { status: r.status, ...(out?.error ? { code: out.error.code } : {}) });
+  if (r.status !== 0 || !out) fail(out?.error?.message ?? 'bootstrap failed', { status: r.status, ...(out?.error ? { code: out.error.code, probe: out.error.probe } : {}) });
   return out;
 }
 
