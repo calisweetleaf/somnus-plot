@@ -1,0 +1,49 @@
+# The full gate on a clean Linux x64 machine, and the one-command path on the hosts that have no
+# recorded run. A red job on those hosts is a real finding, not noise.
+name: gate
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: scripts/gate.sh
+
+  up:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: up with the machine's Node
+        if: runner.os != 'Windows'
+        run: ./up
+      - name: up with no Node on PATH
+        if: runner.os != 'Windows'
+        run: |
+          rm -rf .grave data.json
+          env PATH=/usr/bin:/bin ./up
+      - name: up with the machine's Node
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: .\up.ps1
+      - name: up with no Node on PATH
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Remove-Item -Recurse -Force .grave, data.json -ErrorAction SilentlyContinue
+          $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'node.exe')) }) -join ';'
+          .\up.ps1
