@@ -1,6 +1,12 @@
 # Bootstrap host kits: Windows, macOS, Android/Termux
 
-Status: Windows, macOS and Android/Termux are **NOT RUN**. Linux x64 glibc has two records: the reference
+**Update 2026-12-31** (GitHub-hosted runners, `.github/workflows/gate.yml`, commit `b17512f`): on Windows x64,
+macOS arm64 and Linux arm64, `up` ran the demo manifest three ways: with the runner's Node, with Node fetched by
+`plot.sh`/`plot.ps1`, and with Python fetched by bootstrap. This covers Node and Python acquisition and a two-step
+run. It does **not** cover the test suites, the resident capability, Git acquisition or kits, and it is not a
+`certify` record. The first run found that fetched Python failed its probe on Windows; fixed in the same commit.
+
+Status for certification: Windows, macOS and Android/Termux are **NOT RUN**. Linux x64 glibc has two records: the reference
 host (2026-10-20) and a fresh Debian 12 container with no Node installed (2026-10-22, §5). The rest of this
 file explains how to run the outstanding host families so their results can be recorded honestly
 (contracts §11; PLAN §6.3, Certification).

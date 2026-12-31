@@ -589,9 +589,11 @@ What this changes: the core, resident and cartographer behave the same on arm64 
 | --- | --- |
 | Linux x64 glibc, bare metal | RUN — 146/146, evidence of record |
 | Linux x64, fresh Debian 12 container, Node absent | RUN — `certify.sh` 14/14 steps exit 0, gate PASS |
-| Linux arm64 glibc | PARTIAL — §9.3, not certified |
-| Windows x64 | NOT RUN (O-12) |
-| macOS arm64/x64 | NOT RUN (O-12) |
+| Linux x64, GitHub runner (2026-12-31) | RUN — `gate: PASS`, 21/21 bootstrap |
+| Linux arm64 glibc | PARTIAL — §9.3, plus `up` with Node and Python fetched (2026-12-31); not certified |
+| Windows x64 | PARTIAL — `up` with Node and Python fetched (2026-12-31); suites NOT RUN (O-12) |
+| macOS arm64 | PARTIAL — `up` with Node and Python fetched (2026-12-31); suites NOT RUN (O-12) |
+| macOS x64 | NOT RUN (O-12) |
 | Android/Termux aarch64 | NOT RUN (O-12) |
 
 ### 9.5 Invariants and where they are checked
@@ -656,7 +658,7 @@ This document does not define the Flash Program, Flash Packs or a Flash package 
 
 | Date | Doc | Change |
 | --- | --- | --- |
-| 2026-12-31 | v1.4 | §4.9: `plot up`, `./up`, `up.ps1`, `scripts/pack.mjs`; integration deep-runtime fixture skips `dist-packages` |
+| 2026-12-31 | v1.4 | §4.9: `plot up`, `./up`, `up.ps1`, `scripts/pack.mjs`; §9.4: CI runs; Python probe fixed on Windows; integration deep-runtime fixture skips `dist-packages` |
 | 2026-12-30 | v1.3 | §4.7/§4.9: adapter suites join the gate; `plot init --python deep` requires a source; operator-local documents marked |
 | 2026-11-05 | v1.2 | §4.9: MCP server + agent skill landed |
 | 2026-11-05 | v1.1 | Added §4.9 adapters (`plot` CLI + global manager) and `plot.registry/1` |

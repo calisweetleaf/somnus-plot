@@ -72,9 +72,8 @@ anything, `node main.js` runs the bundled Node and Python demo (needs host Pytho
 
 | Host | Status |
 | --- | --- |
-| Linux x64 | Tested, including a fresh Debian 12 container without Node |
-| Linux arm64 | Partly tested |
-| Windows, macOS | Code and runners exist; never run |
+| Linux x64 | Full gate passes on a clean machine; also certified in a Debian 12 container without Node |
+| Linux arm64, macOS arm64, Windows x64 | `up` on the demo, including fetching Node and Python. The test suites, jobs and sessions have not run |
 | Android (Termux) | Never run; you must supply Node yourself |
 | iOS, browser | Not supported |
 
@@ -85,4 +84,4 @@ anything, `node main.js` runs the bundled Node and Python demo (needs host Pytho
 - [evidence/RESULTS.md](evidence/RESULTS.md): measured results and what is unverified. [bootstrap/hosts/README.md](bootstrap/hosts/README.md): testing other hosts.
 - [docs/Plot-Fable.md](docs/Plot-Fable.md): the vision, written as narrative.
 
-Run every check with `scripts/gate.sh` (it works in a disposable copy). Agents start at [AGENTS.md](AGENTS.md).
+Run every check with `scripts/gate.sh` (it works in a disposable copy). `.github/workflows/gate.yml` runs it on each push. Agents start at [AGENTS.md](AGENTS.md).
