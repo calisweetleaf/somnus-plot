@@ -1,0 +1,32 @@
+# Publishes docs/guide/ to the repository wiki. GitHub only creates the wiki's git repository once a
+# first page exists, so create any page in the Wiki tab before the first run.
+name: wiki
+on:
+  push:
+    branches: [main]
+    paths: ['docs/guide/**', 'scripts/wiki.mjs', '.github/workflows/wiki.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: publish docs/guide to the wiki
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" "$RUNNER_TEMP/wiki" || {
+            echo "::error::No wiki repository yet. Create any first page at https://github.com/${GITHUB_REPOSITORY}/wiki and run this again."; exit 1; }
+          node scripts/wiki.mjs "$RUNNER_TEMP/wiki"
+          cd "$RUNNER_TEMP/wiki"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Publish docs/guide from ${GITHUB_SHA}"
+          git push

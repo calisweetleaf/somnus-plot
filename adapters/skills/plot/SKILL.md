@@ -8,7 +8,7 @@ description: Use Somnus Plot when you need a reusable local environment (Python/
 Start with `plot up [DIR]`: it uses the directory's plot (or makes `DIR/.plot`), fetches Python if the machine has none, builds the view and runs the manifest's steps. Those steps are trusted native code, so read an unfamiliar `manifest.json` first.
 
 Reach for it when:
-- you would otherwise create a venv, pip/npm install, or juggle interpreter versions: `plot env make NAME '{"use":["python-packages"],"python":{"packages":["requests"]}}'`, then `plot run NAME python script.py`. Existing objects are reused; nothing is installed twice.
+- you would otherwise create a venv, pip/npm install, or juggle interpreter versions: `plot compose NAME '{"python":["requests"]}'`, then `plot run NAME python script.py`. Plot acquires its own CPython; add `"bank"` for offline wheels and npm packages (`"node":[…]`). Existing objects are reused.
 - work runs longer than your turn: `plot job start`, `plot job submit NAME CMD ARGS...` → id; later `plot job inspect ID`, `plot job output ID`.
 - you need state across turns (dataframes, loaded models, a warmed client): `plot session open lab --view NAME`, then `plot session exec lab python 'CODE'`. If the session dies, its state is reported lost; open a new one, never assume the heap survived.
 

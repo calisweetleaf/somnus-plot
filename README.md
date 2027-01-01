@@ -1,26 +1,45 @@
-# Somnus Plot v0.7
+<p align="center">
+  <img src="docs/assets/plot-banner.svg" alt="Somnus Plot: a 9 KB seed that grows its own environments" width="920"/>
+</p>
 
-Plot is a very small JavaScript program that builds, reuses and keeps alive Python and Node environments.
-You describe what an environment needs in `manifest.json`; Plot works out the order, installs each piece once
-into `.grave/`, and runs your commands against a lightweight named view of those pieces.
+<p align="center">
+  <img src="https://img.shields.io/badge/Core-9%2C060%20bytes-f5b94a?style=for-the-badge&labelColor=14181d" alt="Core 9,060 bytes"/>
+  <img src="https://img.shields.io/badge/Dependencies-none-9fd8c4?style=for-the-badge&labelColor=14181d" alt="No dependencies"/>
+  <img src="https://img.shields.io/badge/Status-experiment-e7d3a8?style=for-the-badge&labelColor=14181d" alt="Experiment"/>
+</p>
 
-The core (`main.js`) is 9,061 bytes and uses only the Node standard library: no npm install. Everything heavier
-is an optional file outside it.
+<p align="center">
+  <a href="docs/guide/01-start-here.md">Start here</a> ·
+  <a href="docs/guide/08-seed-bank.md">Seed bank</a> ·
+  <a href="docs/guide/use-cases.md">What it's good for</a> ·
+  <a href="docs/guide/03-recipes.md">Recipes</a> ·
+  <a href="docs/guide/04-agents.md">For agents</a> ·
+  <a href="docs/guide/07-faq.md">FAQ</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
 
-It is **not** a virtual machine, a container or a sandbox. Commands run as trusted native processes with your
-full permissions. Do not use it to isolate untrusted code.
+---
 
-## What is in the box
+**Plot is capability acquisition through itself.** One file of plain Node, the seed, reads recipes and
+acquires what they describe. What it acquires can acquire more: the seed fetches a CPython, takes in the
+tool that assembles packages, and builds the layers from those. Everything lands in one folder, the
+**grave**, appears only when it is complete, and is reused from then on.
 
-| Piece | What it does |
-| --- | --- |
-| `main.js` (built from `src/plot.mjs`) | Plan, install, reuse and run environments |
-| `capabilities/resident.mjs` | Background jobs that outlive the terminal; Python/Node sessions that keep their memory |
-| `capabilities/cartographer.mjs` | Plan the smallest npm package set for a request, offline |
-| `capabilities/assembler.mjs` | Install Python wheels and npm packages from local files, without pip or npm |
-| `capabilities/bootstrap.mjs` | Fetch pinned Node, Python and Git for a machine that lacks them |
-| `adapters/` | One `plot` command over all of the above, plus an MCP server and skill for agents |
-| `up`, `up.ps1` | One command from nothing to a running environment |
+It is not a virtual environment manager and not a virtual machine. Nothing is installed on your system,
+and no Python on the host is needed.
+
+```sh
+plot compose default '{"python":["rich==13.9.4"]}'      # the seed fetches CPython, then the packages
+plot run default python -c 'import rich; print("acquired")'
+```
+
+```
+main.js (9,060 bytes of Node)
+  └─ recipe → CPython, checksum-pinned, unpacked into the grave
+       └─ recipe → the assembler, taken into the grave
+            └─ recipe → your wheel layer and npm layer
+                 └─ run · jobs · sessions
+```
 
 ## One command
 
@@ -29,13 +48,55 @@ full permissions. Do not use it to isolate untrusted code.
 /path/to/plot/up my-project # set up a project: uses its manifest.json, or makes my-project/.plot
 ```
 
-Windows: `.\up.ps1`. It needs no Node or Python: what is missing is fetched at pinned versions into `.grave/`,
-and nothing is installed on the system. `--offline` refuses to fetch; `--no-run` builds without running.
+Windows: `.\up.ps1`. What is missing is fetched at pinned versions into `.grave/`, Node included.
+`--offline` refuses to fetch; `--no-run` builds without running. A manifest's steps are trusted native
+code, so read the `manifest.json` of a folder you did not write first.
 
-A manifest's steps are trusted native code, so read the `manifest.json` of a folder you did not write first.
+Give a manifest a `seeds` declaration and `up` composes it:
 
-`up` uses the core and, when Python is missing, `bootstrap`. It does not yet drive the cartographer or assembler:
-`tests/e2e.mjs` shows that full sequence with a hand-written manifest.
+```json
+"seeds": { "bank": "seeds", "python": ["requests", "flask"], "node": ["express"] }
+```
+
+With a **[seed bank](docs/guide/08-seed-bank.md)** (a folder of wheels, npm packages and the runtime
+archive) this works with no network at all.
+
+## What you get
+
+| | |
+| --- | --- |
+| **Its own runtime** | A pinned CPython, acquired by the seed. No host Python, no venv. |
+| **Nothing acquired twice** | Identical recipes reuse what is there. Switching versions back and forth rebinds old objects. |
+| **Your own tools** | Any binary or toolchain becomes a capability: a few literal steps and a check. |
+| **Jobs that outlive your terminal** | Submit a command, close the shell, come back and read its output. |
+| **Consoles that keep their state** | A Python or Node session whose variables survive between calls, from any terminal. |
+| **Offline** | Wheels and npm packages from a folder, digests checked, no pip and no npm. |
+
+## What is in the box
+
+| Piece | What it does |
+| --- | --- |
+| `main.js` (built from `src/plot.mjs`) | Plan, acquire, reuse and run |
+| `capabilities/compose.mjs` | Turn a `seeds` declaration into recipes |
+| `capabilities/resident.mjs` | Background jobs and persistent sessions |
+| `capabilities/cartographer.mjs` | Work out the smallest npm package set for a request, offline |
+| `capabilities/assembler.mjs` | Lay down wheels and npm packages from local files |
+| `capabilities/bootstrap.mjs` | Fetch pinned Node, Python and Git for a machine that lacks them |
+| `adapters/` | One `plot` command over all of the above, plus an MCP server and skill for agents |
+| `up`, `up.ps1` | One command from nothing to a running environment |
+
+## The `plot` command
+
+With Node 22 or newer, from this directory:
+
+```sh
+npm install -g ./adapters      # links the `plot` command; downloads nothing
+plot doctor
+cd ~/some-project && plot init # this project gets its own .plot/
+```
+
+Then [Start here](docs/guide/01-start-here.md). Without installing anything, `node main.js` runs the
+bundled demo (it uses host Python) and `node capabilities/compose.mjs` composes this folder.
 
 ## A folder to ship
 
@@ -46,42 +107,28 @@ node scripts/pack.mjs --verify ../somnus-plot-pack
 
 `pack.json` is not signed. Compare the digest the command prints with one you got from somewhere you trust.
 
-## The `plot` command
-
-With Node 22 or newer, from this directory:
-
-```sh
-npm install -g ./adapters      # links the `plot` command; downloads nothing
-plot doctor
-plot env make demo '{"use":[]}'
-plot run demo node -e 'console.log("hello from", process.env.PLOT_STATE)'
-
-plot job start                 # background jobs
-plot job submit demo node -e 'setTimeout(()=>console.log("finished"),1000)'
-plot job list                  # then: plot job output JOB_ID
-plot job stop                  # stops the supervisor; running jobs continue
-```
-
-[adapters/README.md](adapters/README.md) covers sessions, per-project roots and MCP setup. Without installing
-anything, `node main.js` runs the bundled Node and Python demo (needs host Python), and
-`node capabilities/resident.mjs` exposes the job commands directly.
-
-`node capabilities/bootstrap.mjs plan` shows what a host needs before anything is written.
-
-## Platforms
+## Where it works
 
 | Host | Status |
 | --- | --- |
-| Linux x64 | Full gate passes on a clean machine; also certified in a Debian 12 container without Node |
-| Linux arm64, macOS arm64, Windows x64 | `up` on the demo, including fetching Node and Python. The test suites, jobs and sessions have not run |
-| Android (Termux) | Never run; you must supply Node yourself |
+| Linux x64 | Full gate on a clean machine, composition included; also certified in a Debian 12 container without Node |
+| Linux arm64, macOS arm64, Windows x64 | `up` on the demo, including fetching Node and Python. See [Hosts](docs/guide/05-hosts.md) |
+| Android (Termux) | Never run; you must supply Node yourself, and there is no pinned CPython for it |
 | iOS, browser | Not supported |
+
+## It isn't a sandbox
+
+Anything Plot runs has your permissions. Read [SECURITY.md](SECURITY.md) before you point an agent at it.
 
 ## Read more
 
-- [ARCHITECTURE.md](ARCHITECTURE.md): how the whole system works. Start here.
-- [STAGE-1.md](STAGE-1.md): installing, views and Python. [PERSISTENT-NATIVE.md](PERSISTENT-NATIVE.md): jobs, sessions, recovery and limits.
-- [evidence/RESULTS.md](evidence/RESULTS.md): measured results and what is unverified. [bootstrap/hosts/README.md](bootstrap/hosts/README.md): testing other hosts.
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the whole system works.
+- [STAGE-1.md](STAGE-1.md): acquisition, views and Python. [PERSISTENT-NATIVE.md](PERSISTENT-NATIVE.md): jobs, sessions, recovery and limits.
+- [evidence/RESULTS.md](evidence/RESULTS.md): measured v0.7 results, including the ones that failed.
 - [docs/Plot-Fable.md](docs/Plot-Fable.md): the vision, written as narrative.
 
-Run every check with `scripts/gate.sh` (it works in a disposable copy). `.github/workflows/gate.yml` runs it on each push. Agents start at [AGENTS.md](AGENTS.md).
+Run every check with `scripts/gate.sh` (it works in a disposable copy). Agents start at [AGENTS.md](AGENTS.md).
+
+---
+
+<sub>Somnus Plot v0.7.0 "The Seventh Flash". Built by Daeron Blackfyre. An experiment, shared as-is.</sub>

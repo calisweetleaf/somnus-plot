@@ -9,7 +9,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 
 export const VERSION = '0.1.0';
 const self = fs.realpathSync(fileURLToPath(import.meta.url));
@@ -77,6 +77,16 @@ const validName = n => /^[A-Za-z0-9_-]{1,64}$/.test(n) || fail('invalid name (us
 
 // ---------- roots ----------
 
+// A capability's identity is its recipe, so a recipe that copies a Plot file names that file's digest:
+// an upgraded distribution is a new object instead of the old copy still sitting in the grave.
+const digestOf = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+function freshResident(root) {
+  const file = path.join(root, 'manifest.json'), m = readJson(file, null), args = m?.capabilities?.resident?.install?.[0]?.args;
+  if (args?.[2] !== CAP('resident') || args[3] === digestOf(CAP('resident'))) return;
+  args[3] = digestOf(CAP('resident'));
+  writeJson(file, m);
+}
+
 // A managed root's manifest. It names the resident recipe by absolute path to this
 // distribution, because `${root}` inside a managed root is the root, not the distribution.
 export function defaultManifest(id, python = { depth: 'shallow' }) {
@@ -89,7 +99,7 @@ export function defaultManifest(id, python = { depth: 'shallow' }) {
     tenants: { python: { ...python, packages: [] } },
     capabilities: {
       resident: {
-        install: [{ cmd: 'node', args: ['-e', "require('node:fs').copyFileSync(process.argv[1],'resident.mjs')", CAP('resident')] }],
+        install: [{ cmd: 'node', args: ['-e', "require('node:fs').copyFileSync(process.argv[1],'resident.mjs')", CAP('resident'), digestOf(CAP('resident'))] }],
       },
     },
     environment: { use: [] },
@@ -236,6 +246,25 @@ function upRoot(flags, dir, home, cwd) {
   return { root, via: 'created' };
 }
 
+const composer = async () => import(pathToFileURL(CAP('compose')).href);
+
+// A manifest the composer wrote is the source of truth for its views; `run` must not rebuild over them.
+const composed = root => !!readJson(path.join(root, 'manifest.json'), {}).composed;
+
+// `run` executes where the caller stands. A view that already exists is used as it is when composed;
+// otherwise the default view is re-provisioned from the manifest, as the seed's own CLI does.
+async function run(root, args, cwd) {
+  const name = args.shift() ?? 'default';
+  validName(name);
+  const { openPlot } = await loadCore(), plot = openPlot(root);
+  if (!fs.existsSync(path.join(root, '.grave', 'envs', name + '.json')) || (name === 'default' && !composed(root))) await plot.provision(name);
+  const cmd = args.shift();
+  if (cmd === undefined) return plot.run(name);
+  // `plot run NAME python` alone is a console in the view, through the same runner as any other python step.
+  const console_ = "import code,sys\ntry:import readline\nexcept ImportError:pass\ncode.interact(banner=sys.version,local={'__name__':'__console__','exit':sys.exit,'quit':sys.exit},exitmsg='')";
+  return plot.run(name, [{ cmd, args: cmd === 'python' && !args.length ? ['-c', console_] : args, cwd }]);
+}
+
 async function up(args, flags, { home, cwd, say }) {
   const started = Date.now(), noRun = has(args, '--no-run'), offline = has(args, '--offline');
   const kit = take(args, '--kit'), view = take(args, '--view') ?? 'default';
@@ -250,8 +279,14 @@ async function up(args, flags, { home, cwd, say }) {
   const manifest = readJson(path.join(root, 'manifest.json'), {});
   let python = useAcquiredTools(root) ? 'acquired' : 'none';
 
+  // A declaration of seeds is composed into recipes first; the seed then acquires them, its own Python included.
+  if (manifest.seeds) {
+    const { compose } = await composer();
+    await compose({ root, name: view, offline, kit: kit && path.resolve(cwd, kit), core: CORE, say });
+    if (manifest.seeds.python) python = 'composed';
+  }
   const { openPlot } = await loadCore(), plot = openPlot(root);
-  const need = plot.plan().find(x => x.recipe.python && (x.recipe.python.depth ?? 'shallow') === 'shallow');
+  const need = !manifest.seeds && plot.plan().find(x => x.recipe.python && (x.recipe.python.depth ?? 'shallow') === 'shallow');
   if (need) {
     if (hostPython(need.recipe)) python = python === 'acquired' ? python : 'host';
     else {
@@ -263,8 +298,7 @@ async function up(args, flags, { home, cwd, say }) {
     }
   }
 
-  say(`building view "${view}"`);
-  await plot.provision(view);
+  if (!manifest.seeds) { say(`building view "${view}"`); await plot.provision(view); }
   const steps = noRun ? 0 : (manifest.steps?.length ?? 0);
   let exit = 0;
   if (steps) { say(`running ${steps} step${steps > 1 ? 's' : ''}`); exit = passthrough(CORE, ['--root', root, 'run', view]); }
@@ -330,8 +364,12 @@ Manager
 Environments (seed)
   plot env list | plot env show NAME
   plot env make NAME [SPEC]          provision a named view; SPEC e.g. '{"use":["python-packages"],"python":{"packages":["requests"]}}'
-  plot run [NAME] [CMD ARGS...]      run in a view (provisions NAME on first use)
+  plot run [NAME] [CMD ARGS...]      run in a view, in your directory (provisions NAME on first use)
   plot plan
+
+Compose (packages from a seed bank)
+  plot compose [NAME] [SEEDS]        e.g. '{"bank":"seeds","python":["requests"],"node":["express@^4"]}'
+            acquires a pinned CPython and builds the layers; SEEDS defaults to manifest.json's "seeds"
 
 Resident
   plot job start|stop|list|recover
@@ -418,7 +456,7 @@ export async function main(argv, { home = managerHome(), cwd = process.cwd(), ou
       const reg = loadRegistry(home);
       const checks = {
         node: { version: process.versions.node, ok: maj >= 20 },
-        dist: { path: DIST, ok: fs.existsSync(CORE) && ['resident', 'cartographer', 'assembler', 'bootstrap'].every(c => fs.existsSync(CAP(c))) },
+        dist: { path: DIST, ok: fs.existsSync(CORE) && ['resident', 'cartographer', 'assembler', 'bootstrap', 'compose'].every(c => fs.existsSync(CAP(c))) },
         seed: { bytes: core, ceiling: CEILING, ok: core !== null && core <= CEILING },
         registry: { path: registryPath(home), roots: reg.roots.length, missing: reg.roots.filter(e => !isRoot(e.path)).map(e => e.name) },
         host: { platform: process.platform, arch: process.arch },
@@ -434,19 +472,32 @@ export async function main(argv, { home = managerHome(), cwd = process.cwd(), ou
       if (sub === 'show') { const n = args[0] ?? fail('env show needs a name'); out(readJson(path.join(r, '.grave', 'envs', n + '.json'), null) ?? fail('no such view', { name: n })); return 0; }
       if (sub === 'make') {
         const n = args.shift() ?? fail('env make needs a name'); validName(n);
-        const { openPlot } = await loadCore();
-        out(await openPlot(r).provision(n, parseSpec(args.join(' ') || undefined))); return 0;
+        const { openPlot } = await loadCore(), spec = parseSpec(args.join(' ') || undefined);
+        spec?.python && composed(r) && fail('this root is composed from seeds; declare packages with `plot compose NAME`', { root: r });
+        out(await openPlot(r).provision(n, spec)); return 0;
       }
       fail('unknown env command', { sub });
     }
 
-    case 'run': return passthrough(CORE, ['--root', root().root, 'run', ...args]);
+    case 'run': return run(root().root, args, cwd);
+
+    case 'compose': {
+      const offline = has(args, '--offline'), kit = take(args, '--kit'), name = args.length && !args[0].startsWith('{') ? args.shift() : 'default';
+      validName(name);
+      const seeds = parseSpec(args.join(' ') || undefined), { root: r } = root();
+      // A bank typed on the command line is relative to where it was typed; the manifest keeps it relative to the root.
+      if (seeds?.bank) seeds.bank = path.relative(r, path.resolve(cwd, seeds.bank)) || '.';
+      const { compose } = await composer();
+      out(await compose({ root: r, name, seeds, offline, kit: kit && path.resolve(cwd, kit), core: CORE, say: m => process.stderr.write(`[plot compose] ${m}\n`) })); return 0;
+    }
     case 'plan': return passthrough(CORE, ['--root', root().root, 'plan']);
 
     case 'job': {
       const sub = args[0] ?? 'list';
       ['start', 'stop', 'list', 'recover', 'submit', 'inspect', 'cancel', 'output', 'prune', 'request', 'provision'].includes(sub) || fail('unknown job command', { sub });
-      return passthrough(CAP('resident'), ['--root', root().root, ...args]);
+      const { root: r } = root();
+      if (sub === 'start') freshResident(r);
+      return passthrough(CAP('resident'), ['--root', r, ...args]);
     }
 
     case 'session': {

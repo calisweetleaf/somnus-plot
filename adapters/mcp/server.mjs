@@ -47,6 +47,12 @@ export const TOOLS = {
     inputSchema: obj({ name: str('View name [A-Za-z0-9_-]{1,64}'), spec: { type: 'object', description: 'Provision spec (use, python)' } }, ['name']),
     argv: i => ['env', 'make', i.name, ...(i.spec ? [JSON.stringify(i.spec)] : [])], timeoutMs: 600000,
   },
+  plot_compose: {
+    description: 'Declare packages and build a view from them: acquires a pinned CPython and assembles layers from a seed bank (a folder of wheels, npm pack archives and package folders). seeds example: {"bank":"/abs/seeds","python":["requests"],"node":["express@^4"]}. Without bank, Python packages are fetched by the acquired pip. Omit seeds to use manifest.json.',
+    inputSchema: obj({ view: str('View name (default "default")'), seeds: { type: 'object', description: 'bank, python, node' }, offline: { type: 'boolean' } }),
+    argv: i => ['compose', ...(i.offline ? ['--offline'] : []), ...(i.view ? [i.view] : []), ...(i.seeds ? [JSON.stringify(i.seeds)] : [])],
+    timeoutMs: 1800000,
+  },
   plot_run: {
     description: 'Run one command in a view in the foreground and return its output. For long work use plot_job_submit.',
     inputSchema: obj({ view: str('View name'), cmd: str('Executable (python resolves to the view interpreter)'), args: strs('Arguments'), timeoutMs: { type: 'integer', minimum: 1, maximum: 3600000 } }, ['view', 'cmd']),

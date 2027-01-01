@@ -153,6 +153,8 @@ Frozen interfaces: `docs/V07-CONTRACTS.md` §§4–9. Summary:
   selects unpinned, unreferenced objects and `includeJobs:{maxAgeDays}` expires terminal jobs.
   Deletion writes a tombstone intent under `.grave/tombstones/` first; a crash leaves an intent
   that the next applied prune finishes or withdraws.
+- **Stopped environments hold nothing.** Prune skips the view of a cleanly deactivated incarnation; interrupted
+  ones are kept as evidence.
 - **Environments.** `activate`, `interact`, `env_inspect` and `deactivate` (through `request`)
   run one detached Environment Host per incarnation with Python and/or Node tenants whose heap
   persists across turns and across supervisor replacement:

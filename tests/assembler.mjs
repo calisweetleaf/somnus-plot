@@ -176,6 +176,20 @@ await test('extraction limits, declared-size lies and zip64 enforced',()=>{
 });
 
 let bank=dir('bank');
+await test('planWheels evaluates PEP 508 markers and extras, looks bare interpreters up on PATH, and never drops a dependency silently',()=>{
+ let b=dir('bank-markers'),dep=(name,version='1.0',requires=[])=>wheel(b,{name,version,files:{[name.replace(/-/g,'_')+'.py']:'x=1\n'},requires});
+ for(let n of ['plot-here','plot-there','plot-sock','plot-deep','plot-old','plot-pin'])dep(n);dep('plot-pin','1.4');dep('plot-pin','2.0');
+ dep('plot-net','1.0',['plot-deep ; extra == "socks" and python_version >= "3.0"','plot-sock ; extra == "socks"','plot-old ; python_version < "3.0"']);
+ dep('plot-top','1.0',['plot-here ; sys_platform == "linux" or sys_platform == "darwin" or os_name == "nt"','plot-there ; platform_system == "Plan9"','plot-pin~=1.0','plot-net']);
+ dep('plot-extra','1.0',['plot-net[Socks]==1.*']);dep('plot-odd','1.0',['plot-here ; platform_version == "nope"']);
+ let names=r=>planned(b,r).nodes.map(n=>n.id).sort();
+ assert.deepEqual(names(['plot-top']),['plot-here@1.0','plot-net@1.0','plot-pin@1.4','plot-top@1.0']);
+ assert.deepEqual(names(['plot-top','plot-extra']),['plot-deep@1.0','plot-extra@1.0','plot-here@1.0','plot-net@1.0','plot-pin@1.4','plot-sock@1.0','plot-top@1.0'],'an extra requested after the package was selected still expands');
+ assert.deepEqual(names(['plot-net[socks]']),['plot-deep@1.0','plot-net@1.0','plot-sock@1.0']);
+ let odd=planWheels({bank:b,target:rtpy,requirements:['plot-odd']});assert.equal(odd.ok,false);assert.ok(odd.diagnostics.some(d=>d.code==='unsupported-requirement'),JSON.stringify(odd.diagnostics));
+ let exe=path.basename(rtpy),cli=run(node,[module,'plan-wheels','--bank',b,'--python',exe,'plot-here'],{cwd:dir('elsewhere-cwd'),env:{...process.env,PATH:path.dirname(rtpy)+path.delimiter+process.env.PATH}});assert.equal(cli.status,0,cli.stderr);
+},SHALLOW);
+
 await test('two plots assemble conflicting subsets from one read-only bank via planWheels; unsatisfiable plans fail closed; bank unmodified',()=>{
  for(let v of ['1.0','2.0'])fs.copyFileSync(sample(v),path.join(bank,`plot_sample-${v}-py3-none-any.whl`));
  fs.mkdirSync(path.join(bank,'native'));if(so)nativeWheel(path.join(bank,'native'));
@@ -184,7 +198,7 @@ await test('two plots assemble conflicting subsets from one read-only bank via p
  chmodTree(bank,false);let before=tree(bank);
  let A=dir('plot-a'),B=dir('plot-b'),t=performance.now(),planA=planned(bank,['plot-app',...(so?['plot_native']:[])]),a=assembleFromBank({root:A,bank,plan:planA,target:rtpy,id:'site'});timings.assemble_bank_ms=ms(t);
  assert.deepEqual(planA.order.filter(x=>x!=='plot-native@1.0'),['plot-sample@1.0','plot-app@1.0']);assert.deepEqual(planA.nodes.find(n=>n.id==='plot-app@1.0').deps,[{kind:'prod',name:'plot-sample',range:'(<2)',resolved:'plot-sample@1.0'}]);
- assert.deepEqual(planA.unsupported.map(u=>u.form),['plot-win ; sys_platform == "win32"']);
+ assert.deepEqual(planA.unsupported,[],'a marker that is false on this host drops the edge; it is not unsupported');
  t=performance.now();let planB=path.join(dir('plans'),'b.json'),pr=run(node,[module,'plan-wheels','--bank',bank,'--python',rtpy,'Plot.Sample>=1.5,!=3.0']);fs.writeFileSync(planB,ok(pr));
  let b=JSON.parse(ok(run(node,[module,'assemble','--root',B,'--bank',bank,'--plan',planB,'--python',rtpy,'--id','site'])));timings.cli_plan_and_assemble_ms=ms(t);
  assert.equal(py(rtpy,a.path,'import plot_app;print(plot_app.V)'),'1.0');assert.equal(py(rtpy,b.path,'import plot_sample;print(plot_sample.VERSION)'),'2.0');
@@ -192,7 +206,7 @@ await test('two plots assemble conflicting subsets from one read-only bank via p
  assert.notEqual(run(rtpy,['-I','-S','-c',`import sys;sys.path.insert(0,${JSON.stringify(b.path)});import plot_native`]).status,0);
  const bad=(reqs,code,re)=>{let p=planWheels({bank,target:rtpy,requirements:reqs});assert.equal(p.ok,false);assert.ok(p.diagnostics.some(d=>d.code===code&&re.test(d.detail)),JSON.stringify(p.diagnostics));rejects(()=>assembleFromBank({root:dir('plot-c'),bank,plan:p,target:rtpy}),'PLAN',/not ok/);return p};
  bad(['plot-sample>=3'],'range-unsatisfied',/no bank version satisfies/);bad(['plot-legacy'],'missing',/no wheel compatible/);bad(['plot-absent'],'missing',/not in bank/);
- bad(['plot-app','plot-sample==2.0'],'range-unsatisfied',/conflicts with selected/);assert.equal(bad(['plot-sample~=1.0'],'range-unsatisfied',/unsupported requirement/).unsupported[0].where,'requested');
+ bad(['plot-app','plot-sample==2.0'],'range-unsatisfied',/conflicts with selected/);assert.equal(bad(['plot-sample===1.0'],'range-unsatisfied',/unsupported requirement/).unsupported[0].where,'requested');
  let cli=run(node,[module,'plan-wheels','--bank',bank,'--python',rtpy,'plot-legacy']);assert.equal(cli.status,1);assert.equal(JSON.parse(cli.stdout).ok,false);
  let e=rejects(()=>assembleFromBank({root:dir('plot-c'),bank,plan:['plot-legacy==1.0'],target:rtpy}),'ACQUISITION_REQUIRED',/no compatible wheel in bank/);assert.equal(e.requirement.sourceBuild,false);
  rejects(()=>assembleFromBank({root:dir('plot-c'),bank,plan:['plot-sample==1.0','plot-sample==2.0'],target:rtpy}),'CONFLICT');
@@ -269,8 +283,8 @@ await test('BANK_CHANGED: reuse re-verifies recorded wheel and npm digests and r
 
 const sampled=path.join(base,'tests/fixtures/closure/sample-plan.json');
 if(fs.existsSync(sampled)){await test('cartographer sample-plan.json (P07-02) assembled; planClosure --root then marks every node present and reassembly reuses',()=>{
- // The tracked plan records the absolute corpus path of the host that wrote it; rebase it onto this checkout.
- let plan=read(sampled),seg=path.join('tests','fixtures','closure')+path.sep;for(let n of plan.nodes)if(n.source?.path?.includes(seg))n.source.path=path.join(base,n.source.path.slice(n.source.path.indexOf(seg)));let srcs=plan.nodes.map(n=>n.source?.path).filter(Boolean);assert.ok(srcs.length,'sample plan has sources');
+ // The tracked plan records the absolute corpus path and the arch of the host that wrote it; rebase both.
+ let plan=read(sampled),seg=path.join('tests','fixtures','closure')+path.sep;Object.assign(plan.target,{platform:process.platform,arch:process.arch});for(let n of plan.nodes)if(n.source?.path?.includes(seg))n.source.path=path.join(base,n.source.path.slice(n.source.path.indexOf(seg)));let srcs=plan.nodes.map(n=>n.source?.path).filter(Boolean);assert.ok(srcs.length,'sample plan has sources');
  let common=srcs.map(s=>path.dirname(s)).reduce((a,b)=>{while(!(b+path.sep).startsWith(a+path.sep))a=path.dirname(a);return a});
  let root=dir('cartographer'),before=tree(common),o=assembleFromBank({root,bank:common,plan,id:'cartographer'});assert.deepEqual(tree(common),before,'corpus unmodified');
  assert.deepEqual(o.npm.map(n=>n.id),plan.order.filter(id=>plan.nodes.find(n=>n.id===id).ecosystem==='npm'));

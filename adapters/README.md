@@ -10,7 +10,7 @@ The order is fixed: **a full package CLI first**, then agent surfaces (skills, M
 | `cli/plot.mjs` | The `plot` command: `up`, global manager + front door to seed, resident, cartographer, assembler, bootstrap | Landed, 19/19 checks |
 | `test/up.mjs` | `plot up`, the `./up` launcher and the shipped folder | Landed, 6/6 checks |
 | `test/cli.mjs` | Real-process checks (throwaway `PLOT_HOME`, real resident jobs and sessions) | Landed |
-| `mcp/server.mjs` | MCP server (stdio, JSON-RPC 2.0, protocol 2025-06-18), 20 tools that shell out to the same `plot` CLI | Landed, 12/12 checks |
+| `mcp/server.mjs` | MCP server (stdio, JSON-RPC 2.0, protocol 2025-06-18), 21 tools that shell out to the same `plot` CLI | Landed, 12/12 checks |
 | `skills/plot/SKILL.md` | When-to-invoke note for coding agents | Landed |
 
 ## Install
@@ -94,6 +94,7 @@ plot session open NAME [--view V] [--runtimes python,node]
 plot session exec NAME python|node CODE [--rid R] [--timeout-ms N]   (CODE from stdin if omitted)
 plot session inspect NAME · plot session close NAME
 
+plot compose [NAME] [SEEDS]          seeds -> view; see docs/guide/08-seed-bank.md
 plot cart plan|inspect ...    plot asm ...    plot host inspect|plan|acquire|verify|activate|kit ...
 ```
 
@@ -109,7 +110,7 @@ MCP clients (Claude Code, Codex, OpenCode, anything that speaks stdio MCP):
 { "mcpServers": { "plot": { "command": "plot-mcp" } } }
 ```
 
-Tools: `plot_up`, `plot_doctor`, `plot_roots`, `plot_which`, `plot_init`, `plot_env_list|show|make`, `plot_run`,
+Tools: `plot_up`, `plot_compose`, `plot_doctor`, `plot_roots`, `plot_which`, `plot_init`, `plot_env_list|show|make`, `plot_run`,
 `plot_resident`, `plot_job_submit|inspect|output|cancel`, `plot_session_open|exec|inspect|close`,
 `plot_plan_closure`, `plot_maintain`. Each takes optional `root`, `global`, `cwd`. Every tool runs the
 `plot` CLI as a child, so agents and humans hit the same verbs and the same root rules. A failing

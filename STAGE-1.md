@@ -32,6 +32,10 @@ was not supplied. Supplied files are preserved under `baseline/`.
 | `.grave/work/NAME/` | Persistent writable state, exposed as `PLOT_STATE` |
 | `.grave/.lock/` | Exclusive provisioning writer lock |
 
+Archive symlinks are created after all regular files; each must then resolve inside the object, and no entry
+may sit below a link. A runtime recipe may name its interpreter with `exe` (a standalone Windows CPython has
+`python.exe` at its root). A view with an `npm` asset puts its `node_modules` on `NODE_PATH` for steps.
+
 No content hashes stand in for resource identity. The cache compares the full
 canonical recipe, host platform/architecture, and dependency resource locations.
 Random directory suffixes provide collision-free allocation, not provenance.

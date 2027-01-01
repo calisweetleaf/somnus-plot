@@ -76,8 +76,9 @@ export function readZip(file,limits){
 }
 
 // Target Python identity: probed with -I -c, or taken from a record. Explicit tags are authoritative.
-const PROBE='import sys,sysconfig,json,os\ntry: g=os.confstr("CS_GNU_LIBC_VERSION")\nexcept (ValueError,OSError,AttributeError): g=None\nprint(json.dumps({"implementation":sys.implementation.name,"version":"%d.%d.%d"%sys.version_info[:3],"soabi":sysconfig.get_config_var("SOABI"),"abiflags":getattr(sys,"abiflags",""),"platform":sysconfig.get_platform(),"bits":64 if sys.maxsize>2**32 else 32,"glibc":g}))';
+const PROBE='import sys,sysconfig,json,os,platform\ntry: g=os.confstr("CS_GNU_LIBC_VERSION")\nexcept (ValueError,OSError,AttributeError): g=None\nprint(json.dumps({"implementation":sys.implementation.name,"version":"%d.%d.%d"%sys.version_info[:3],"soabi":sysconfig.get_config_var("SOABI"),"abiflags":getattr(sys,"abiflags",""),"platform":sysconfig.get_platform(),"bits":64 if sys.maxsize>2**32 else 32,"glibc":g,"markers":{"sys_platform":sys.platform,"platform_system":platform.system(),"platform_machine":platform.machine(),"platform_release":platform.release(),"os_name":os.name,"platform_python_implementation":platform.python_implementation(),"implementation_version":"%d.%d.%d"%sys.implementation.version[:3]}}))';
 function probe(exe){let r=spawnSync(exe,['-I','-c',PROBE],{encoding:'utf8',timeout:30000});if(r.error||r.status!==0)fail('TARGET',`cannot probe target python ${exe}: ${r.error?.message||r.stderr||r.status}`);try{return JSON.parse(r.stdout)}catch{fail('TARGET','target python probe returned no identity: '+exe)}}
+const onPath=name=>{for(let d of (process.env.PATH||'').split(path.delimiter).filter(Boolean))for(let e of process.platform==='win32'?['.exe','']:['']){let x=path.join(d,name+e);try{if(fs.statSync(x).isFile()){fs.accessSync(x,fs.constants.X_OK);return x}}catch{}}};
 function platformsOf(t){if(!t.platform)return [];let p=t.platform.replace(/[-.]/g,'_');if(p==='linux_x86_64'&&t.bits===32)p='linux_i686';
  let m=/^linux_(.+)$/.exec(p),g=/^glibc (\d+)\.(\d+)/.exec(t.glibc||''),out=[];
  if(m&&g&&g[1]==='2'){let a=m[1],legacy=['x86_64','i686'].includes(a);for(let v=+g[2];v>=(legacy?5:17);v--){out.push(`manylinux_2_${v}_${a}`);if(v===17&&['x86_64','i686','aarch64','armv7l','ppc64','ppc64le','s390x'].includes(a))out.push('manylinux2014_'+a);if(v===12&&legacy)out.push('manylinux2010_'+a);if(v===5&&legacy)out.push('manylinux1_'+a)}}
@@ -93,9 +94,12 @@ function normalize(v,label){
  if(typeof v.version!=='string'||!/^\d+\.\d+(\.\d+)?/.test(v.version))fail('TARGET',label+': target python version missing');
  let soabi=v.soabi||null,s=/^cpython-(\d+)([a-z]*)(?:-([^-]+)-([a-z]+))?/.exec(soabi||''),implementation=v.implementation||(s?'cpython':null);
  let t={identity:'plot.python/1',executable:v.executable?path.resolve(v.executable):null,implementation,version:v.version,soabi,abi:v.abi||(s?'cp'+s[1]+(v.abiflags??s[2]):null),platform:v.platform||(s&&s[3]?s[4]+'_'+s[3]:null),bits:v.bits||null,glibc:v.glibc||null};
+ // Marker variables: probed from a real interpreter, else only what the declared identity implies.
+ let os=/^linux/.test(t.platform||'')?['linux','Linux','posix']:/^macosx/.test(t.platform||'')?['darwin','Darwin','posix']:/^win/.test(t.platform||'')?['win32','Windows','nt']:[];
+ t.markers={python_version:v.version.split('.').slice(0,2).join('.'),python_full_version:v.version,implementation_name:implementation??undefined,sys_platform:os[0],platform_system:os[1],os_name:os[2],...v.markers};
  t.platforms=v.platforms||platformsOf(t);t.tags=Array.isArray(v.tags)&&v.tags.length?[...v.tags]:compatibleTags(t);t.explicitTags=Array.isArray(v.tags)&&v.tags.length>0;return t}
 export function targetIdentity(target){
- if(typeof target==='string'){let t=path.resolve(target),j=path.basename(t)==='.plot.json'?t:fs.existsSync(path.join(t,'.plot.json'))?path.join(t,'.plot.json'):null;return j?targetIdentity(read(j)):normalize({...probe(t),executable:t},t)}
+ if(typeof target==='string'){let t=!/[\\/]/.test(target)&&!fs.existsSync(target)&&onPath(target)||path.resolve(target),j=path.basename(t)==='.plot.json'?t:fs.existsSync(path.join(t,'.plot.json'))?path.join(t,'.plot.json'):null;return j?targetIdentity(read(j)):normalize({...probe(t),executable:t},t)}
  if(!target||typeof target!=='object')fail('TARGET','target python identity required');
  if(target.identity==='plot.python/1')return target;
  if(target.schema==='plot.closure/1')return targetIdentity(target.target?.python||fail('TARGET','closure plan has no python target'));
@@ -344,17 +348,45 @@ function cmpv(a,b){for(let i=0;i<Math.max(a.release.length,b.release.length);i++
  const pk=v=>v.pre||(v.dev!==null&&v.post===null?[-1,0]:[3,0]);let x=pk(a),y=pk(b);if(x[0]!==y[0])return x[0]-y[0];if(x[1]!==y[1])return x[1]-y[1];
  let p=(a.post??-1)-(b.post??-1);if(p)return p;return (a.dev??Infinity)-(b.dev??Infinity)||0}
 const isPre=v=>!!(v.pre||v.dev!==null);
-// name, name==X, and comma-joined == != >= <= > < comparators. Extras, markers, ~=, === and wildcards are unsupported.
+// PEP 440 comparators: == != >= <= > < ~= and ==X.* / !=X.*. Arbitrary equality (===) and URLs are unsupported.
 function specifier(text){let s=text.trim().replace(/^\((.*)\)$/,'$1').trim();if(!s)return [];let out=[];
- for(let part of s.split(',')){let m=/^(==|!=|>=|<=|>|<)\s*([^\s,*]+)$/.exec(part.trim()),v=m&&pyver(m[2]);if(!v)return null;out.push({op:m[1],v})}return out}
-function matches(v,spec){return spec.every(({op,v:w})=>{let c=cmpv(v,w);return op==='=='?c===0:op==='!='?c!==0:op==='>='?c>=0:op==='<='?c<=0:op==='>'?c>0:c<0})&&(!isPre(v)||spec.some(x=>isPre(x.v)))}
-function requirement(raw){let m=/^\s*([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)\s*([^;]*?)\s*(?:;\s*(.*))?$/.exec(raw);if(!m)return null;let spec=m[2].startsWith('[')?null:specifier(m[2]);return spec?{name:m[1],spec,marker:m[3]?.trim()||null,raw:raw.trim()}:null}
+ for(let part of s.split(',')){let m=/^(===|~=|==|!=|>=|<=|>|<)\s*([^\s,]+)$/.exec(part.trim());if(!m||m[1]==='===')return null;let [,op,text]=m,star=text.endsWith('.*'),v=pyver(star?text.slice(0,-2):text);
+  if(!v||star&&op!=='=='&&op!=='!=')return null;
+  if(op==='~='){if(v.release.length<2)return null;out.push({op:'>=',v},{op:'==*',v:{release:v.release.slice(0,-1),pre:null,post:null,dev:null}})}else out.push({op:star?op+'*':op,v})}return out}
+const prefixed=(v,w)=>w.release.every((n,i)=>(v.release[i]||0)===n);
+const holds=(v,op,w)=>{if(op==='==*')return prefixed(v,w);if(op==='!=*')return !prefixed(v,w);let c=cmpv(v,w);return op==='=='?c===0:op==='!='?c!==0:op==='>='?c>=0:op==='<='?c<=0:op==='>'?c>0:c<0};
+const matches=(v,spec)=>spec.every(({op,v:w})=>holds(v,op,w))&&(!isPre(v)||spec.some(x=>isPre(x.v)));
+function requirement(raw){let m=/^\s*([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)\s*(?:\[([^\]]*)\])?\s*([^;]*?)\s*(?:;\s*(.*))?$/.exec(raw);if(!m)return null;let spec=specifier(m[3]);
+ return spec?{name:m[1],extras:(m[2]||'').split(',').map(x=>x.trim()).filter(Boolean).map(canon),spec,marker:m[4]?.trim()||null,raw:raw.trim()}:null}
+
+// PEP 508 environment markers. Anything this cannot decide throws, so the plan fails closed.
+export function marker(text,env){
+ let tokens=[],at=/\s*(\(|\)|'[^']*'|"[^"]*"|===|==|!=|<=|>=|~=|<|>|[A-Za-z_][\w.]*)\s*/y,i=0,m;
+ while(at.lastIndex<text.length){if(!(m=at.exec(text)))throw Error('unreadable marker '+text);tokens.push(m[1])}
+ const next=()=>tokens[i++]??(()=>{throw Error('truncated marker '+text)})();
+ const value=()=>{let t=next();if(t[0]==='"'||t[0]==="'")return {v:t.slice(1,-1)};let name=t.replace(/\./g,'_').replace(/^platform_python_implementation$|^python_implementation$/,'platform_python_implementation'),v=env[name];if(v===undefined)throw Error(`marker variable ${t} is not known for this target`);return {v:String(v),extra:name==='extra'}};
+ const compare=()=>{let a=value(),op=next();if(op==='not'){if(next()!=='in')throw Error('bad marker '+text);op='not in'}let b=value(),x=a.v,y=b.v;if(a.extra||b.extra){x=x&&canon(x);y=y&&canon(y)}
+  if(op==='in')return y.includes(x);if(op==='not in')return !y.includes(x);
+  let v=pyver(x),spec=v&&specifier(op+y);if(spec)return spec.every(s=>holds(v,s.op,s.v));
+  if(op==='=='||op==='===')return x===y;if(op==='!=')return x!==y;if(op==='<')return x<y;if(op==='<=')return x<=y;if(op==='>')return x>y;if(op==='>=')return x>=y;throw Error('unsupported marker comparison '+op)};
+ const atom=()=>{if(tokens[i]!=='(')return compare();i++;let v=any();if(next()!==')')throw Error('unbalanced marker '+text);return v};
+ const all=()=>{let v=atom();while(tokens[i]==='and'){i++;let r=atom();v=v&&r}return v};
+ const any=()=>{let v=all();while(tokens[i]==='or'){i++;let r=all();v=v||r}return v};
+ let result=any();if(i!==tokens.length)throw Error('unreadable marker '+text);return result}
+
 export function planWheels({bank,target,requirements,limits}){
  if(!Array.isArray(requirements)||!requirements.length||!requirements.every(x=>typeof x==='string'&&x.trim()))fail('USAGE','requirements must be a non-empty array of strings');
  bank=fs.realpathSync(bank);let t=targetIdentity(target),L=limitsOf(limits),unsupported=[],diagnostics=[],nodes=new Map(),byName=new Map(),index=bankWheels(bank,unsupported),queue=[];
- for(let raw of requirements){let r=requirement(raw);if(!r||r.marker){unsupported.push({where:'requested',form:raw,reason:'supported: name, name==X, comparators == != >= <= > < joined by commas; no extras, markers, ~=, === or wildcards'});diagnostics.push({code:'range-unsatisfied',detail:`unsupported requirement ${raw}`})}else queue.push({r,from:null})}
+ const refuse=(where,form,reason,code='unsupported-requirement')=>{unsupported.push({where,form,reason});diagnostics.push({code,detail:`unsupported requirement ${form}${where==='requested'?'':' (from '+where.split('#')[0]+')'}: ${reason}`})};
+ const applies=(text,extra)=>marker(text,{...t.markers,extra});
+ for(let raw of requirements){let r=requirement(raw);if(!r){refuse('requested',raw,'supported: name[extras] with == != >= <= > < ~= and .* wildcards; no URLs or ===','range-unsatisfied');continue}
+  try{if(!r.marker||applies(r.marker,''))queue.push({r,from:null})}catch(e){refuse('requested',raw,e.message)}}
+ // The base pass takes unconditional dependencies; each requested extra then adds only what that extra switches on.
+ const expand=(entry,extras,base)=>{for(let d of entry.requires){let q=requirement(d),where=entry.node.id+'#Requires-Dist';if(!q){refuse(where,d,'unsupported requirement form');continue}
+   try{if(q.marker?!(extras.some(x=>applies(q.marker,x))&&(base||!applies(q.marker,''))):!base)continue}catch(e){refuse(where,d,e.message);continue}queue.push({r:q,from:entry.node})}};
+ const extend=(entry,extras)=>{let fresh=extras.filter(x=>!entry.extras.has(x));if(!fresh.length)return;for(let x of fresh)entry.extras.add(x);expand(entry,fresh,false)};
  while(queue.length){let {r,from}=queue.shift(),cn=canon(r.name),dep=from&&{kind:'prod',name:r.name,range:r.raw.replace(/^\s*[A-Za-z0-9._-]+\s*/,'')||'*',resolved:null};if(dep)from.deps.push(dep);
-  let have=byName.get(cn);if(have){if(matches(have.v,r.spec)){if(dep)dep.resolved=have.node.id}else diagnostics.push({code:'range-unsatisfied',detail:`${r.raw}${from?' (from '+from.id+')':''} conflicts with selected ${have.node.id}`});continue}
+  let have=byName.get(cn);if(have){if(matches(have.v,r.spec)){if(dep)dep.resolved=have.node.id;extend(have,r.extras)}else diagnostics.push({code:'range-unsatisfied',detail:`${r.raw}${from?' (from '+from.id+')':''} conflicts with selected ${have.node.id}`});continue}
   let all=index.filter(w=>canon(w.dist)===cn).map(w=>({w,v:pyver(w.version)})),fits=all.filter(x=>x.v&&matches(x.v,r.spec)),compat=fits.map(x=>({...x,rank:Math.min(...x.w.tags.map(y=>t.tags.indexOf(y)).filter(i=>i>=0))})).filter(x=>isFinite(x.rank));
   if(!compat.length){diagnostics.push({code:all.length&&!fits.length?'range-unsatisfied':'missing',detail:`${r.raw}${from?' (from '+from.id+')':''}: ${!all.length?'not in bank':!fits.length?'no bank version satisfies; versions '+[...new Set(all.map(x=>x.w.version))].join(', '):'no wheel compatible with target '+t.version+' '+(t.abi||'-')+'; candidates '+fits.map(x=>x.w.file).join(', ')}`});continue}
   compat.sort((a,b)=>cmpv(b.v,a.v)||a.rank-b.rank||(a.w.file<b.w.file?-1:1));let best=compat[0],meta,eps=[];
@@ -364,17 +396,14 @@ export function planWheels({bank,target,requirements,limits}){
   if(canon(name)!==cn||canon(version)!==canon(best.w.version)){diagnostics.push({code:'missing',detail:`${best.w.file}: METADATA identity ${name} ${version} does not match filename`});continue}
   let node={id:name+'@'+version,ecosystem:'wheel',name,version,source:{kind:'whl',path:best.w.path,integrity:'sha256-'+createHash('sha256').update(fs.readFileSync(best.w.path)).digest('base64')},placement:'.',deps:[],
    entry:{main:null,exports:null,bin:Object.fromEntries(eps.map(e=>[e.name,'bin/'+e.name]))},present:{object:null,key:null}};
-  nodes.set(node.id,node);byName.set(cn,{node,v:best.v});if(dep)dep.resolved=node.id;
-  for(let d of meta['requires-dist']||[]){let q=requirement(d);
-   if(q?.marker&&/^extra\s*==\s*(['"])[^'"]+\1$/.test(q.marker))continue;
-   if(!q||q.marker){unsupported.push({where:node.id+'#Requires-Dist',form:d,reason:q?'environment markers are not evaluated':'unsupported requirement form'});continue}
-   queue.push({r:q,from:node})}}
+  nodes.set(node.id,node);let entry={node,v:best.v,requires:meta['requires-dist']||[],extras:new Set()};byName.set(cn,entry);if(dep)dep.resolved=node.id;
+  expand(entry,[''],true);extend(entry,r.extras)}
  let order=[],done=new Set(),list=[...nodes.values()].sort((a,b)=>a.id<b.id?-1:1);
  while(order.length<list.length){let next=list.find(n=>!done.has(n.id)&&n.deps.every(d=>!d.resolved||done.has(d.resolved)||d.resolved===n.id));if(!next)break;done.add(next.id);order.push(next.id)}
  if(order.length<list.length){diagnostics.push({code:'cycle',detail:'Requires-Dist cycle among '+list.filter(n=>!done.has(n.id)).map(n=>n.id).join(', ')});for(let n of list)if(!done.has(n.id))order.push(n.id)}
  for(let n of list)n.deps.sort((a,b)=>a.name<b.name?-1:1);
  let plan={schema:'plot.closure/1',target:{platform:process.platform,arch:process.arch,libc:/^glibc/.test(t.glibc||'')?'glibc':null,node:null,conditions:[],python:{version:t.version,soabi:t.soabi,tags:t.tags}},
-  requested:requirements,nodes:list,order,pruned:[],unsupported,diagnostics,ok:!diagnostics.some(d=>['cycle','missing','range-unsatisfied','peer-unsatisfied'].includes(d.code))};
+  requested:requirements,nodes:list,order,pruned:[],unsupported,diagnostics,ok:!diagnostics.some(d=>['cycle','missing','range-unsatisfied','peer-unsatisfied','unsupported-requirement'].includes(d.code))};
  return JSON.parse(stable(plan))}
 
 async function cli(a){let o={_:[]};for(let i=0;i<a.length;i++){let k=a[i];if(k==='--allow-unhashed')o.allowUnhashed=true;else if(k.startsWith('--')){if(i+1>=a.length)fail('USAGE','missing value for '+k);o[k.slice(2)]=a[++i]}else o._.push(k)}

@@ -28,14 +28,14 @@
   <text x="460" y="116" text-anchor="middle" font-family="'Courier New', ui-monospace, monospace" font-size="20" fill="#e7d3a8" letter-spacing="8">THE SEVENTH FLASH</text>
   <line x1="210" y1="138" x2="710" y2="138" stroke="#f5b94a" stroke-width="2" opacity="0.5"/>
   <text x="460" y="164" text-anchor="middle" font-family="'Courier New', ui-monospace, monospace" font-size="13" fill="#d6c7a1" letter-spacing="3">ARCHITECTURE / SPEC  ·  v0.7.0  ·  DOC v1.0</text>
-  <text x="460" y="190" text-anchor="middle" font-family="'Courier New', ui-monospace, monospace" font-size="12" fill="#9fd8c4">9,061 / 9,063 bytes  ·  acquire into the grave  ·  compose, never enlarge  ·  six-millisecond bell</text>
+  <text x="460" y="190" text-anchor="middle" font-family="'Courier New', ui-monospace, monospace" font-size="12" fill="#9fd8c4">9,060 / 9,063 bytes  ·  acquire into the grave  ·  compose, never enlarge  ·  six-millisecond bell</text>
   <text x="460" y="208" text-anchor="middle" font-family="'Courier New', ui-monospace, monospace" font-size="10" fill="#8a6a3a" letter-spacing="4">SOMNUS FLASH  ·  DAERON BLACKFYRE  ·  THE COLONY</text>
 </svg>
 
 </div>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Core-9%2C061%20%2F%209%2C063%20B-f5b94a?style=for-the-badge&labelColor=14181d" alt="Core bytes"/>
+  <img src="https://img.shields.io/badge/Core-9%2C060%20%2F%209%2C063%20B-f5b94a?style=for-the-badge&labelColor=14181d" alt="Core bytes"/>
   <img src="https://img.shields.io/badge/Deps-Node%20stdlib%20only-9fd8c4?style=for-the-badge&labelColor=14181d" alt="Node stdlib only"/>
   <img src="https://img.shields.io/badge/Suites-146%2F146%20(x64)-6b4a1f?style=for-the-badge&labelColor=14181d" alt="146/146 on x64"/>
   <img src="https://img.shields.io/badge/Status-Closed%20w%2F%20named%20exceptions-e7d3a8?style=for-the-badge&labelColor=14181d" alt="Closed with named exceptions"/>
@@ -46,7 +46,7 @@
 **Author:** Daeron Blackfyre and the Wonderful Mailmen in the Mail-Room
 **Program:** Somnus Flash (Plot is the first Flash experiment; see `docs/Plot-Fable.md`)
 **Version described:** somnus-plot `0.7.0` "The Seventh Flash", closed 2026-10-22 by operator acceptance with named exceptions
-**This document:** v1.4, 2026-12-31
+**This document:** v1.5, 2027-01-01
 **Classification:** INTERNAL (default)
 
 This file is the **architecture spec** for Plot. It describes what the code on disk does. It does not replace the source, the tests or the evidence, and when it disagrees with them, they win.
@@ -359,7 +359,11 @@ Recipes pin Node 24.22.0 (official binaries), CPython 3.12.15 (python-build-stan
 
 No mocks: real processes, sockets, wheels, a compiled CPython extension, and real TAR/ZIP fixtures (`tests/helpers.mjs`).
 
-### 4.9 `adapters/` — extension surface (added 2026-11-05)
+### 4.9 `capabilities/compose.mjs` — declaration to recipes (added 2027-01-01)
+
+Reads `seeds` (`bank`, `python`, `node`, `runtime`) and writes ordinary recipes into `manifest.json`; the seed does every acquisition. `python` is a `depth: deep` recipe from `bootstrap/recipes/python.json` (bank or kit copy first, else the pinned URL), `assembler` copies the assembler into the grave under its digest, `python-packages` and `npm` run that copy with `--into ${stage}` over plans stored as `.grave/plans/<sha256>.json`. Without a bank, `python-packages` uses the acquired CPython's pip. The default view's recipes stay in the manifest (`composed` lists them); a named view is provisioned and the manifest restored. A view with an `npm` asset puts its `node_modules` on `NODE_PATH` (seed `resolve()` and resident environment host), so `require` resolves and ESM `import` does not. CONFIRMED by `tests/compose.mjs` 11/11 on Linux x64.
+
+### 4.10 `adapters/` — extension surface (added 2026-11-05)
 
 `somnus-plot-cli` 0.1.0, `bin: plot`, zero dependencies. A front door over the seed and the four capabilities, plus a manager that keeps `plot.registry/1` at `$PLOT_HOME/registry.json` (default `~/.plot`) listing one shared global root and any number of per-project `.plot/` roots. Root resolution: `--root` → `--global` → `PLOT_ROOT` → nearest `.plot/` up the tree → global. Project resolution reads the filesystem, so the registry is an index and never an authority. Objects are reused within a root's grave, not across roots. It adds nothing to `main.js` and edits nothing under `src/` or `capabilities/`. CONFIRMED by `adapters/test/cli.mjs` 19/19 (Linux x64, Node v22.24.0), which covers real resident jobs and a persistent Node session. The MCP server (`adapters/mcp/server.mjs`, stdio JSON-RPC 2.0, 19 tools, each a child run of the same CLI) is CONFIRMED by `adapters/test/mcp.mjs` 11/11, and `skills/plot/SKILL.md` gives agents a short when-to-invoke note. Details: `adapters/README.md`.
 
@@ -658,6 +662,7 @@ This document does not define the Flash Program, Flash Packs or a Flash package 
 
 | Date | Doc | Change |
 | --- | --- | --- |
+| 2027-01-01 | v1.5 | Composition (§4.9): `seeds` → recipes → view. Seed judges archive symlinks by final destination (real standalone CPython now unpacks; recipes may name `exe`), puts an `npm` layer on `NODE_PATH`; 9,060 bytes. Assembler evaluates PEP 508 markers, extras, `~=` and `.*`, and fails closed on what it cannot. Prune releases objects held only by stopped environments. |
 | 2026-12-31 | v1.4 | §4.9: `plot up`, `./up`, `up.ps1`, `scripts/pack.mjs`; §9.4: CI runs; Python probe fixed on Windows; integration deep-runtime fixture skips `dist-packages` |
 | 2026-12-30 | v1.3 | §4.7/§4.9: adapter suites join the gate; `plot init --python deep` requires a source; operator-local documents marked |
 | 2026-11-05 | v1.2 | §4.9: MCP server + agent skill landed |
