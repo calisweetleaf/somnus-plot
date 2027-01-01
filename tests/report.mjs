@@ -15,10 +15,8 @@ let text=`# Somnus Plot v0.7 — evidence report
 Generated from completed runs on ${v7.finished_at.slice(0,10)}.
 **${passed}/${total} checks pass** (${suites.map(([n,r])=>`${r.passed}/${r.total} ${n}`).join('; ')}).
 Suites without a JSON report are read from their gate logs${Object.entries(logs).filter(([,v])=>!v).map(([n])=>`; ${n} log absent`).join('')}.
-Clean-package smoke status: **${smoke.status===0?'PASS':'FAIL'}**. Host matrix: Linux x64 glibc only, on this
-host and in a fresh Debian 12 container without Node (2026-10-22, \`certify.sh\` with gate, every step exit 0;
-record in \`bootstrap/hosts/records/\`). Windows, macOS and Android/Termux are **NOT RUN** (kits and runners
-in \`bootstrap/hosts/\`).
+Clean-package smoke status: **${smoke.status===0?'PASS':'FAIL'}**. These results describe the host they were
+generated on and no other.
 
 The complete required foreground bundle is **${original.core_bytes.toLocaleString('en-US')} bytes**,
 within the unchanged **9,063-byte ceiling**. The optional acquired resident module
@@ -51,7 +49,7 @@ Every raw sample is retained; no outliers are removed.
 `;
 for(const group of [bench.metrics,rb.metrics])for(const [name,{summary:s}] of Object.entries(group))text+=`| ${labels[name]||name} | ${s.n} | ${fmt(s.p50_ms)} | ${fmt(s.p95_ms)} | ${fmt(s.p99_ms)} | ${fmt(s.max_ms)} |\n`;
 text+=`
-## v0.7 frozen workloads (docs/V07-CONTRACTS.md §12)
+## v0.7 frozen workloads 
 
 Host: ${v7.environment.platform}/${v7.environment.arch}, ${v7.environment.node}, ${v7.environment.cpu} × ${v7.environment.cpu_count};
 kernel ${v7.environment.release}; load average at start ${v7.environment.loadavg_at_start.map(x=>x.toFixed(2)).join(' / ')}.
@@ -143,7 +141,7 @@ capability work and is only a runtime baseline. There are no network download ti
 | Surface | Status and consequence |
 |---|---|
 | Host reboot / power-loss recovery | Not tested; metadata survives tested process interruptions. No automatic boot service is installed. Core \`atom\` fsyncs the file and, on POSIX, the parent directory; durability across power loss is not tested. |
-| Worker death with a surviving tenant | Conservatively reported; tenant termination and automatic replay are not implemented. Lost claim ACKs are adopted from the durable claim (P07-05). |
+| Worker death with a surviving tenant | Conservatively reported; tenant termination and automatic replay are not implemented. Lost claim ACKs are adopted from the durable claim . |
 | Hostile native sandbox | Not implemented. Native steps are trusted OS processes; fs declarations are not kernel confinement. |
 | Process-tree termination and quotas | Not implemented. Cancellation covers direct children; descendants, CPU/RAM/network enforcement need explicit acquired OS adapters. |
 | Physical PID reuse and Linux /proc incarnation branch | Not forced in this environment. Authentication and conservative live-PID fallback are verified; unavailable incarnation data leaves identity unknown. |
@@ -152,7 +150,7 @@ capability work and is only a runtime baseline. There are no network download ti
 | Resource/job garbage collection | Pin-safe prune, dry-run by default, tombstone intents with crash recovery. No automatic schedule; historical cache and uncertain jobs are kept unless policy selects them. |
 | Resident environment heaps | Survive supervisor replacement; tenant or host death retires the incarnation (\`interrupted\`, heap lost). No checkpoint/restore. |
 | Legacy unstamped/incomplete writer or recovery locks | Retained for inspection; no blind lock theft. A recovery guard interrupted before release requires operator inspection. |
-| Windows/macOS/Termux native execution | NOT RUN. Kits, launchers and certification runners ship in \`bootstrap/\`; Linux execution (this host and a fresh Debian 12 container) is the only evidence here. A second OS family is a named exception to v0.7 acceptance (operator, 2026-10-22). |
+| Other hosts | A run establishes only its own host. |
 | Pinned upstream Python/Node/Git | Acquired and verified on Linux x64 glibc from the pinned python-build-standalone/nodejs.org/git archives (bootstrap suite) and used as the owned runtime by the end-to-end suite. |
 | p99 latency | Not gated. Several p99 values exceed 6 ms; only p95 is the objective. |
 | Full Python CLI / editable installs / browser host | Outside this change; v0.5 limits remain in STAGE-1.md. |
@@ -184,9 +182,7 @@ pip/venv support, headers and a C compiler. Native resident operation is Node-on
 The end-to-end suite and bootstrap_cold need the offline kit (built by tests/bootstrap.mjs).
 `+`\nEvidence files: integration, resident-integration, resident-env, e2e, benchmark,
 resident-benchmark, v07-benchmark and package-smoke (.json/.log), plus cartographer,
-assembler and bootstrap logs.
-Original v0.5 evidence is preserved in baseline/v0.5-evidence; the unchanged
-source ZIP is preserved in baseline/somnus-plot-v0.5.zip.\n`;
+assembler and bootstrap logs.`;
 fs.writeFileSync(path.join(base,'evidence/RESULTS.md'),text);
 console.log(JSON.stringify({checks:[passed,total],core_bytes:original.core_bytes,resident_bytes:rb.environment.optional_resident_bytes,cached_view_p95_ms:bench.metrics.new_persisted_cached_asset_view.summary.p95_ms,resident_view_p95_ms:rb.metrics.resident_persisted_cached_view.summary.p95_ms,complete_job_p95_ms:rb.metrics.complete_submit_through_verified_child_exit.summary.p95_ms,package_smoke:smoke.status,v07_valid:v7.valid,v07_gates:v7.gates}));
 if(passed!==total||smoke.status!==0||!v7.valid||![...Object.values(bench.gates),...Object.values(rb.gates)].every(Boolean))process.exitCode=1;

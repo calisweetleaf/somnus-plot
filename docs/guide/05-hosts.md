@@ -20,7 +20,7 @@ each. What has actually run is listed here and nothing more.
 | --- | --- |
 | Use `plot` | Node 22+ (`./up` fetches one if there is none) |
 | Python and npm packages | Nothing else: `compose` acquires CPython. Network, or a [seed bank](08-seed-bank.md) |
-| `plot env make` with the shallow tenant or the repo's demo | A system `python3` |
+| A manifest that asks for `shallow`, or the bare seed (`node main.js`) | A system `python3` |
 | Run Plot's own test gate | node, python3 with venv, pip and headers, a C compiler |
 
 ## Known performance gap
@@ -28,7 +28,7 @@ each. What has actually run is listed here and nothing more.
 Plot aims for under 6 ms at the 95th percentile on each named operation. On the x64 evidence host 8 of 9 hit
 it. The miss: under sustained load (10 job submissions a second) the warm worker pool empties and p95 rises
 to 16.4 ms. That stays listed as an open exception, not a pass. Numbers are in
-[evidence/RESULTS.md](../../evidence/RESULTS.md).
+[ARCHITECTURE.md §10](../../ARCHITECTURE.md).
 
 ## Running it on a new host
 
@@ -39,5 +39,4 @@ scripts/gate.sh          # runs every suite in a disposable copy
 node tests/compose.mjs   # just composition: acquired CPython, jobs, sessions
 ```
 
-Don't run the smoke test or `--evidence` directly in the repo; they rewrite `evidence/`.
 [bootstrap/hosts/README.md](../../bootstrap/hosts/README.md) explains how to build an offline kit.

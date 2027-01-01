@@ -1,6 +1,6 @@
 #Requires -Version 5.0
 <#
- Somnus Plot Node-absent launcher for Windows (entry B, docs/V07-CONTRACTS.md section 11).
+ Somnus Plot Node-absent launcher for Windows.
 
  Irreducible host inputs, declared rather than assumed:
    - Windows PowerShell 5.0+ (or PowerShell 7) with .NET Framework 4.5+ (Expand-Archive, Get-FileHash,

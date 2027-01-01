@@ -123,10 +123,9 @@ the software).
 
 ## Limits (inherited, not new)
 
-Everything in `ARCHITECTURE.md` §7–8 still holds through the adapter: trusted native execution,
-no sandbox, no quotas, Linux-only verification, PEP 440 subset for wheel planning, and the
-named exceptions O-11/O-12/O-13. `maintain --apply` deletes unpinned, unreferenced objects through
-the resident prune contract (tombstone intents first); it never touches a pinned object.
+Everything in [ARCHITECTURE.md](../ARCHITECTURE.md) §8 and §11 holds through the adapter: trusted native
+execution, no sandbox, no quotas. `maintain --apply` deletes unpinned, unreferenced objects through the
+resident prune; it never touches a pinned object.
 
 ## Verify
 

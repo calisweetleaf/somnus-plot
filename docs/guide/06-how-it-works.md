@@ -1,7 +1,7 @@
 # How it works
 
 For people who got hooked. This is the short version of [ARCHITECTURE.md](../../ARCHITECTURE.md),
-which is the spec and wins any disagreement.
+which has the details.
 
 ## The rules the code obeys
 
@@ -66,8 +66,7 @@ turn has a deadline (30 s by default). If the host or its tenant dies, the sessi
 
 ## Further reading
 
+- [ARCHITECTURE.md](../../ARCHITECTURE.md): the whole system
 - [STAGE-1.md](../../STAGE-1.md): environments and the Python contract in detail
 - [PERSISTENT-NATIVE.md](../../PERSISTENT-NATIVE.md): jobs, sessions, recovery, limits
-- [docs/V07-CONTRACTS.md](../V07-CONTRACTS.md): exact on-disk and wire formats
-- [WHITEPAPER.md](../../WHITEPAPER.md): the v0.7 closeout paper with every measured table
 - [docs/Plot-Fable.md](../Plot-Fable.md): the story the design came from

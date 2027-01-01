@@ -206,7 +206,7 @@ function untgz(file,L,label,member){let raw=fs.readFileSync(file),b;if(raw.lengt
   let name=pax?.path??long??[str(h,345,155),str(h,0,100)].filter(Boolean).join('/');pax=long=null;if(type==='5')continue;
   if(!['0','\0','7'].includes(type))fail('PATH',`${label}: tar entry type ${JSON.stringify(type)} rejected: ${name}`);
   let x=clean(name,label),rel;
-  // A member selects one package inside the archive (contracts v1.3 source.member), e.g. a bundled dependency.
+  // A member selects one package inside the archive, e.g. a bundled dependency.
   if(pre){if(!x.startsWith(pre))continue;rel=x.slice(pre.length)}else{let parts=x.split('/');if(parts.length<2||(top??=parts[0])!==parts[0])fail('PATH',`${label}: tar entry outside package root: ${name}`);rel=parts.slice(1).join('/')}
   if(rel.split('/')[0]==='node_modules')continue;
   if(out.length>=L.entries)fail('LIMIT',label+': entry limit');if(size>L.fileBytes||(total+=size)>L.totalBytes)fail('LIMIT',label+': size limit');
@@ -239,7 +239,7 @@ const tombstoned=(grave,x)=>{let t=path.join(grave,'tombstones',path.basename(x)
 function historical(grave,objects,id,key){if(!fs.existsSync(objects))return null;for(let n of fs.readdirSync(objects).sort()){if(!n.startsWith(id+'-'))continue;let x=path.join(objects,n);try{let v=read(path.join(x,'.plot.json'));if(v.key===key&&v.path===fs.realpathSync(x)&&inside(objects,v.path)&&!tombstoned(grave,x))return v}catch{}}return null}
 function objectOf(objects,x){let r;try{r=path.join(fs.realpathSync(path.dirname(x)),path.basename(x))}catch{return null}if(!inside(objects,r))return null;return path.join(objects,path.relative(objects,r).split(path.sep)[0])}
 function closure(objects,tops){let seen=new Set(),todo=[...tops];while(todo.length){let x=todo.pop();if(seen.has(x))continue;seen.add(x);try{for(let d of JSON.parse(read(path.join(x,'.plot.json')).key)[2]||[])if(typeof d==='string'&&inside(objects,d))todo.push(path.join(objects,path.relative(objects,d).split(path.sep)[0]))}catch{}}return [...seen].sort()}
-// Pin-then-validate (contracts §4): the pin exists before any consumed object is read.
+// Pin-then-validate (the same rule the resident and seed follow): the pin exists before any consumed object is read.
 function pin(root,id,paths){if(!paths.length)return ()=>{};let grave=path.join(root,'.grave'),objects=path.join(grave,'objects'),dir=directory(path.join(grave,'pins')),file=path.join(dir,`acquisition-${id}-${randomBytes(6).toString('hex')}.json`);
  once(file,{schema:1,kind:'acquisition',owner:{pid:process.pid,birth:birth(process.pid)},ref:id,paths,created:new Date().toISOString()});
  const release=()=>{fs.rmSync(file,{force:true});syncDir(dir)};

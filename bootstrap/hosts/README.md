@@ -6,10 +6,8 @@ macOS arm64 and Linux arm64, `up` ran the demo manifest three ways: with the run
 run. It does **not** cover the test suites, the resident capability, Git acquisition or kits, and it is not a
 `certify` record. The first run found that fetched Python failed its probe on Windows; fixed in the same commit.
 
-Status for certification: Windows, macOS and Android/Termux are **NOT RUN**. Linux x64 glibc has two records: the reference
-host (2026-10-20) and a fresh Debian 12 container with no Node installed (2026-10-22, §5). The rest of this
-file explains how to run the outstanding host families so their results can be recorded honestly
-(contracts §11; PLAN §6.3, Certification).
+Hosts that have been run are listed in [ARCHITECTURE.md §9](../../ARCHITECTURE.md). The rest of this
+file explains how to run the outstanding host families so their results can be recorded honestly.
 
 ## 1. Build a kit on any networked host that has Node
 
@@ -50,7 +48,7 @@ as NOT RUN, not as a PASS.
 
 Known gaps to check on that host:
 
-- No parent-directory fsync on Windows (contracts §1).
+- No parent-directory fsync on Windows.
 - Lock staleness is pid-only (`birth: null`).
 - The zip extractor rejects zip64 and symlink entries.
 
@@ -95,13 +93,7 @@ PLOT_KIT=/path/to/kit sh bootstrap/hosts/certify.sh /path/to/out          # add 
 $env:PLOT_KIT='D:\kit'; powershell -ExecutionPolicy Bypass -File bootstrap\hosts\certify.ps1 -Out D:\plot-cert
 ```
 
-| Host family | Status |
-| --- | --- |
-| Linux x64 glibc (reference) | RUN: gate PASS; `certify.sh --quick` all steps exit 0 (validates the runner only) |
-| Windows x64 | NOT RUN |
-| macOS arm64/x64 | NOT RUN |
-| Android/Termux aarch64 | NOT RUN |
-| Linux x64 in a fresh container | RUN 2026-10-22: `debian:bookworm-slim`, Node absent before the run; `certify.sh` (full, with gate), every step exit 0, Node 24.22.0 and CPython 3.12.15 acquired online, gate PASS. Host inputs installed by apt before the run: python3, python3-venv, python3-dev, python3-pip, gcc, libc6-dev, make, wget, ca-certificates, curl, xz-utils. Record: `records/linux-x86_64-debian12-container-20261022T074031Z/`. Same kernel family as the reference host, so this is not a second OS family. |
+Hosts that have been run are listed in [ARCHITECTURE.md §9](../../ARCHITECTURE.md).
 
 ## 6. What a certifying run must record
 

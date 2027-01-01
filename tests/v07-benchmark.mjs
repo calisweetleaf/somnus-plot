@@ -1,4 +1,4 @@
-// v0.7 benchmark workloads, frozen in docs/V07-CONTRACTS.md section 12 before tuning. Real sockets, standby
+// v0.7 benchmark workloads, fixed before tuning. Real sockets, standby
 // workers, Environment Hosts, tenants and child processes; every sample is kept (nearest-rank percentiles,
 // no trimming). Writes evidence/v07-benchmark.json. Frozen 6 ms gates are recorded as PASS/FAIL in the
 // evidence; the process fails only on correctness failures or an invalid run, so an unmet gate stays visible

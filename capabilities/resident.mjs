@@ -77,7 +77,7 @@ function admitted(root,id){const d=jobDir(root,id),st=optional(path.join(d,'stat
 async function serve(root,core){const h=home(root),lock=path.join(h,'.lock');claim(lock);const instance=randomUUID(),token=randomUUID(),notify=randomUUID(),limit=capacity(process.env.PLOT_RESIDENT_MAX_ACTIVE);const plot=(await import(pathToFileURL(core))).openPlot(root),jobs=directory(path.join(h,'jobs')),requests=directory(path.join(root,'.grave','requests'));let closing=false,acquiring=false,ticking=false,cursor=0,pinCursor=0;
  // The admission map is a projection of durable worker records, rebuilt before any write is accepted.
  const active=new Map(),stats={notified:0,repaired:0,interrupted:0,archived:0,launchFailed:0,probes:0,ticks:0,lastError:null};for(const id of fs.readdirSync(jobs)){if(!ID.test(id))continue;const e=admitted(root,id);if(e)active.set(id,e)}
- // Standby pool (contracts §8). Every lease decision is synchronous and precedes durable acceptance.
+ // Standby pool. Every lease decision is synchronous and precedes durable acceptance.
  const num=(k,d,lo,hi)=>{const v=process.env[k],n=v===undefined||v===''?d:Number(v);if(!Number.isSafeInteger(n)||n<lo||n>hi)throw Error('invalid '+k);return n};
  const pool={ready:num('PLOT_RESIDENT_READY',2,0,64),maxStarting:num('PLOT_RESIDENT_MAX_STARTING',2,1,64),maxWaiting:num('PLOT_RESIDENT_MAX_WAITING',16,0,4096)},slots=new Map(),idle=[],waiters=[],pending=new Map(),pstats={spawned:0,standby:0,cold:0,waited:0,adopted:0,retried:0,undetermined:0,abandoned:0,empty:0,peakStarting:0};
  const starting=()=>{let n=0;for(const e of slots.values())if(e.state==='starting')n++;return n};
@@ -169,7 +169,7 @@ async function worker(root,id,slot){const instance=randomUUID(),sv=slot?optional
  // Idle expiry: a standby never outlives its supervisor incarnation or a 5 s unreachable endpoint.
  let seen=Date.now();const svc=path.join(home(root),'service.json');idle=setInterval(async()=>{if(job)return;if(optional(svc)?.instance!==sv.instance)return retire();try{await request({port:sv.port,token:sv.notify},{op:'alive',slot},PROBE_MS);seen=Date.now()}catch{if(!job&&Date.now()-seen>=IDLE_MS)retire()}},1000);
  try{await request({port:sv.port,token:sv.notify},{op:'ready',slot,instance},PROBE_MS)}catch{}
-}// ---- Resident execution environments (contracts §9). One Environment Host process per incarnation owns
+}// ---- Resident execution environments. One Environment Host process per incarnation owns
 // its tenants (direct children, fd-3 framed control) and its env pin; supervisors only proxy to it.
 const TURN_CAP=1048576,MAX_QUEUED=8,TURN_MS=30000,READY_MS=20000,envDir=(root,name)=>path.join(home(root),'envs',validId(name)),incDir=(root,name,inc)=>path.join(envDir(root,name),'inc',validId(inc));
 const endMark=id=>Buffer.from('\0PLOT-TURN-END:'+id+'\0');
@@ -303,7 +303,7 @@ function protect(root,skip=new Set()){const g=path.join(root,'.grave'),h=path.jo
  return {roots,evidence}}
 function expire(root,rid,id,at){const p=path.join(root,'.grave','requests',rid+'.json'),r=optional(p);if(r?.target!==id)return;if(at)atom(p,{...r,expired:at});else if(r.expired){const {expired:_e,...rest}=r;atom(p,rest)}}
 const bytes=p=>{const s=fs.lstatSync(p);return s.isDirectory()?entries(p).reduce((n,e)=>n+bytes(path.join(p,e)),s.size):s.size};
-// Contracts §6: dry-run by default; apply tombstones under L1 and deletes physically after L1.
+// Dry-run by default; apply tombstones under L1 and deletes physically after L1.
 export async function prune(root,input={}){root=fs.realpathSync(root);const o=pruneOptions(input),g=path.join(root,'.grave'),tombs=path.join(g,'tombstones'),jtombs=path.join(tombs,'jobs'),jobs=path.join(g,'resident','jobs'),at=new Date().toISOString(),doomed=[];let objects=null;try{objects=fs.realpathSync(path.join(g,'objects'))}catch{}
  const audit={at,apply:o.apply,policy:{includeJobs:o.includeJobs,cache:o.cache},retained:[],selected:[],deleted:[],failed:[],recovered:[],jobs:{selected:[],deleted:[]}};
  try{const release=o.apply?await writer(root,o.timeoutMs):null;try{

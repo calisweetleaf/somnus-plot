@@ -1,5 +1,5 @@
 #!/bin/sh
-# Somnus Plot host certification runner (POSIX: Linux, macOS, Android/Termux). P07-07, contracts section 11.
+# Somnus Plot host certification runner (POSIX: Linux, macOS, Android/Termux).
 #
 #   sh bootstrap/hosts/certify.sh <out-dir> [--quick]
 #

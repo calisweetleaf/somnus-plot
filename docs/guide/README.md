@@ -18,5 +18,4 @@ because a wiki doesn't travel with a clone.
 
 Labels used across the guide: **TESTED / WORKS TODAY** (run, with the host and date given),
 **PATTERN / GOOD FIT, UNTRIED** (built from tested features, not run as written), **NOT RUN / NOT
-YET** (exists or is planned, never executed). They map to CONFIRMED, INFERRED and NOT RUN in
-[ARCHITECTURE.md](../../ARCHITECTURE.md).
+YET** (exists or is planned, never executed).

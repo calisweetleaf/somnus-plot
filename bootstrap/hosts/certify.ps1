@@ -1,6 +1,6 @@
 #Requires -Version 5.0
 <#
- Somnus Plot host certification runner for Windows x64 (PowerShell 5+ or 7). P07-07, contracts section 11.
+ Somnus Plot host certification runner for Windows x64 (PowerShell 5+ or 7).
 
    powershell -ExecutionPolicy Bypass -File bootstrap\hosts\certify.ps1 -Out D:\plot-cert [-Quick]
 

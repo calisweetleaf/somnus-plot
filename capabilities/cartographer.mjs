@@ -1,6 +1,6 @@
 // Somnus Plot v0.7 dependency cartographer: a pure, offline planner over a local npm corpus.
 // It reads package.json documents and USTAR members only. Package code, lifecycle scripts
-// and the network are never touched, and the planner writes nothing (contracts §10).
+// and the network are never touched, and the planner writes nothing.
 import * as f from 'node:fs';
 import * as p from 'node:path';
 import {gunzipSync} from 'node:zlib';

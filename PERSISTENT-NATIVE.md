@@ -138,7 +138,7 @@ silently approximated through persisted PIDs or broad group signals.
 
 ## v0.7 additions
 
-Frozen interfaces: `docs/V07-CONTRACTS.md` §§4–9. Summary:
+Summary:
 
 - **Standby claim.** The supervisor keeps a pool of single-use standby workers
   (`PLOT_RESIDENT_READY` default 2, `PLOT_RESIDENT_MAX_STARTING` 2, `PLOT_RESIDENT_MAX_WAITING` 16).
@@ -212,7 +212,7 @@ Frozen interfaces: `docs/V07-CONTRACTS.md` §§4–9. Summary:
 ```sh
 scripts/gate.sh              # every suite in a disposable copy
 scripts/gate.sh --bench      # plus every benchmark, including the v0.7 frozen workloads
-scripts/gate.sh --evidence   # in place: regenerates evidence/ and evidence/RESULTS.md
+scripts/gate.sh --evidence   # in place: writes evidence/ and evidence/RESULTS.md (untracked)
 ```
 
 The v0.5 suite's optional-Python checks require host Python, pip/venv support,
@@ -220,7 +220,6 @@ headers and a C compiler; the native runtime itself does not. Tests build real
 local wheel/extension fixtures and use real sockets/processes. The bootstrap suite
 uses the network only to fill its pinned-archive cache and for its online checks.
 Benchmarks retain every sample and report outliers. Run them sequentially with no
-other test workload. See `evidence/RESULTS.md` for actual results and limitations;
-`baseline/v0.5-evidence/` preserves the supplied prior measurements. `STAGE-1.md`
+other test workload. Results are written to `evidence/` and are not tracked. `STAGE-1.md`
 remains the historical acquisition/view contract; this document supersedes only
 its interruption-recovery and future-resident sections.

@@ -1,6 +1,6 @@
 // Real wheels, a real compiled CPython extension, a real target interpreter and real processes; no mocks.
 // Fixture prerequisites: python3 with venv, cc and Python.h (C extension). The default target runtime is a
-// --without-pip venv over host python3, labelled shallow-host (contracts §11); PLOT_TEST_OWNED_PYTHON adds
+// --without-pip venv over host python3, labelled shallow-host; PLOT_TEST_OWNED_PYTHON adds
 // an owned-runtime native check. Every acceptance install consumes a plan emitted by planWheels or the
 // cartographer; hand-built or hand-edited plans appear only in refusal cases. Nothing invokes pip or
 // ensurepip, and this suite writes nothing under evidence/.
@@ -282,7 +282,7 @@ await test('BANK_CHANGED: reuse re-verifies recorded wheel and npm digests and r
 });
 
 const sampled=path.join(base,'tests/fixtures/closure/sample-plan.json');
-if(fs.existsSync(sampled)){await test('cartographer sample-plan.json (P07-02) assembled; planClosure --root then marks every node present and reassembly reuses',()=>{
+if(fs.existsSync(sampled)){await test('cartographer sample-plan.json assembled; planClosure --root then marks every node present and reassembly reuses',()=>{
  // The tracked plan records the absolute corpus path and the arch of the host that wrote it; rebase both.
  let plan=read(sampled),seg=path.join('tests','fixtures','closure')+path.sep;Object.assign(plan.target,{platform:process.platform,arch:process.arch});for(let n of plan.nodes)if(n.source?.path?.includes(seg))n.source.path=path.join(base,n.source.path.slice(n.source.path.indexOf(seg)));let srcs=plan.nodes.map(n=>n.source?.path).filter(Boolean);assert.ok(srcs.length,'sample plan has sources');
  let common=srcs.map(s=>path.dirname(s)).reduce((a,b)=>{while(!(b+path.sep).startsWith(a+path.sep))a=path.dirname(a);return a});
@@ -306,7 +306,7 @@ if(ownedPy){await test('C extension importable by the owned runtime named by PLO
  let id=targetIdentity(ownedPy),tag=`${id.abi}-${id.abi}-${id.platforms.at(-1)}`,ob=dir('banks','owned');wheel(ob,{name:'plot-native',tag,purelib:false,files:{['plot_native'+ext]:fs.readFileSync(built)},modes:{['plot_native'+ext]:0o100755}});
  let o=assembled(dir('owned-root'),ob,['plot-native'],'native',ownedPy);assert.equal(py(ownedPy,o.path,'import plot_native;print(plot_native.value())'),'37');
  return {python:ownedPy,version:id.version,soabi:id.soabi};
-},OWNED)}else console.log('owned-runtime: NOT RUN (pending P07-09/P07-07 composition)');
+},OWNED)}else console.log('owned-runtime: NOT RUN (set PLOT_TEST_OWNED_PYTHON)');
 
 try{chmodTree(bank,true)}catch{}
 fs.rmSync(tmp,{recursive:true,force:true});

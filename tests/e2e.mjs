@@ -1,4 +1,4 @@
-// P07-07 end-to-end composition on real processes: bootstrap (offline kit) -> owned Python and Node under
+// end-to-end composition on real processes: bootstrap (offline kit) -> owned Python and Node under
 // .grave/host -> cartographer npm plan + assembler wheel plan -> seed recipes assemble both layers into
 // .grave/objects -> resident jobs and environments consume them. Crash injection at seed publication,
 // standby claim, environment activation, turn completion and prune. Every Python import in this suite

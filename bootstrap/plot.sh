@@ -1,5 +1,5 @@
 #!/bin/sh
-# Somnus Plot Node-absent launcher (entry B, docs/V07-CONTRACTS.md section 11).
+# Somnus Plot Node-absent launcher.
 #
 # Irreducible host inputs, declared rather than assumed:
 #   - a POSIX sh plus mkdir rmdir mv rm cat uname dirname ls sleep date mktemp cut sed grep tr wc sync

@@ -1,4 +1,4 @@
-// P07-09 host bootstrap suite: inspect/plan schema, offline kit closure (Node, Python, Git), interruption
+// host bootstrap suite: inspect/plan schema, offline kit closure (Node, Python, Git), interruption
 // and resume, competing acquisitions, source failure diagnostics, reuse, and the Node-absent launcher.
 // Artifacts are the real pinned upstream archives, cached under the OS temp dir (never in git or evidence/).
 import * as fs from 'node:fs';

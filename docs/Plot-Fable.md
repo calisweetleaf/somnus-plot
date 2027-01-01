@@ -458,7 +458,7 @@ This is why Daeron's question about Node packages is not a side quest.
 
 That is exactly a Flash question.
 
-The npm package format already exposes rich structural information in `package.json`, including ordinary dependencies, optional and peer relationships, and bundled dependencies. npm's own documentation notes that bundled dependencies can be preserved with a package when producing a tarball using `npm pack`. citeturn0search2 Node package metadata also provides conditional `exports` and `imports`, allowing different entry surfaces to be selected according to execution conditions. citeturn0search4turn0search5
+The npm package format already exposes rich structural information in `package.json`, including ordinary dependencies, optional and peer relationships, and bundled dependencies. npm's own documentation notes that bundled dependencies can be preserved with a package when producing a tarball using `npm pack`. Node package metadata also provides conditional `exports` and `imports`, allowing different entry surfaces to be selected according to execution conditions.
 
 Plot should not respond to that discovery by becoming npm.
 
@@ -486,7 +486,7 @@ Then package ecosystems become raw material for Flash rather than mandatory mast
 
 The same idea applies to Python.
 
-The Python standard library contains an unusually relevant precedent. Once a suitable CPython installation exists, `ensurepip` can bootstrap pip without accessing the internet because the necessary bootstrap components are carried locally. Current Python documentation also makes clear that this facility is not universal across every target, including Android, iOS, and WASI, which means Plot cannot simply elevate `ensurepip` into a universal solution. citeturn1search0turn1search3
+The Python standard library contains an unusually relevant precedent. Once a suitable CPython installation exists, `ensurepip` can bootstrap pip without accessing the internet because the necessary bootstrap components are carried locally. Current Python documentation also makes clear that this facility is not universal across every target, including Android, iOS, and WASI, which means Plot cannot simply elevate `ensurepip` into a universal solution.
 
 But the principle is gold.
 
@@ -690,7 +690,7 @@ Make Plot **better at finding the shortest chain by which small things become la
 
 The first v0.7 instrument should be a dependency cartographer.
 
-Teach Plot to ingest a local Node package corpus and understand its topology before teaching it to install anything new. Read `dependencies`, `optionalDependencies`, peer relationships, bundled dependencies, executable declarations, runtime constraints, package entrypoints, and conditional exports. npm and Node already expose much of this structure declaratively. citeturn0search2turn0search4
+Teach Plot to ingest a local Node package corpus and understand its topology before teaching it to install anything new. Read `dependencies`, `optionalDependencies`, peer relationships, bundled dependencies, executable declarations, runtime constraints, package entrypoints, and conditional exports. npm and Node already expose much of this structure declaratively.
 
 Then make Plot answer a different question from npm.
 
@@ -728,7 +728,7 @@ Do not answer that by hiding a gigantic finished environment inside the seed.
 
 Preserve component boundaries.
 
-A Plot should be able to arrive with a compact collection of locally available runtime pieces, package archives, recipes, and adapters, then assemble only the environment actually requested. npm already provides a useful building block here because packages and selected bundled dependencies can be represented in local tarballs. citeturn0search2
+A Plot should be able to arrive with a compact collection of locally available runtime pieces, package archives, recipes, and adapters, then assemble only the environment actually requested. npm already provides a useful building block here because packages and selected bundled dependencies can be represented in local tarballs.
 
 The important thing is not the tarball.
 
@@ -754,7 +754,7 @@ A host with another minimal loader should be able to take another small path tha
 
 A host with neither should eventually be able to receive a tiny host-appropriate ignition artifact whose only responsibility is to materialize the real Plot seed.
 
-Node's own single executable application mechanism is relevant research material because Node documents it specifically as a way to distribute a Node application to a system that does not already have Node installed. Its current implementation still carries constraints, including a single embedded CommonJS script, so it should be treated as one possible ignition adapter rather than Plot's universal answer. citeturn0search11
+Node's own single executable application mechanism is relevant research material because Node documents it specifically as a way to distribute a Node application to a system that does not already have Node installed. Its current implementation still carries constraints, including a single embedded CommonJS script, so it should be treated as one possible ignition adapter rather than Plot's universal answer.
 
 That distinction matters.
 
@@ -792,7 +792,7 @@ Writable environment surface.
 
 Then let a desired Python environment be compiled into those constituent needs.
 
-Where a suitable CPython distribution exposes `ensurepip`, Plot can exploit the fact that Python itself supplies the material necessary to bootstrap pip without internet access. citeturn1search0turn1search3 Where that facility does not exist, the planner must select another recipe rather than pretending one route is universal.
+Where a suitable CPython distribution exposes `ensurepip`, Plot can exploit the fact that Python itself supplies the material necessary to bootstrap pip without internet access. Where that facility does not exist, the planner must select another recipe rather than pretending one route is universal.
 
 The destination is not "Plot can run a Python script."
 

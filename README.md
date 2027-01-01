@@ -95,8 +95,8 @@ plot doctor
 cd ~/some-project && plot init # this project gets its own .plot/
 ```
 
-Then [Start here](docs/guide/01-start-here.md). Without installing anything, `node main.js` runs the
-bundled demo (it uses host Python) and `node capabilities/compose.mjs` composes this folder.
+Then [Start here](docs/guide/01-start-here.md). The bare seed also runs without the command:
+`node main.js` runs the demo, using a host Python, and `node main.js --root DIR run` runs another folder's.
 
 ## A folder to ship
 
@@ -124,10 +124,9 @@ Anything Plot runs has your permissions. Read [SECURITY.md](SECURITY.md) before 
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the whole system works.
 - [STAGE-1.md](STAGE-1.md): acquisition, views and Python. [PERSISTENT-NATIVE.md](PERSISTENT-NATIVE.md): jobs, sessions, recovery and limits.
-- [evidence/RESULTS.md](evidence/RESULTS.md): measured v0.7 results, including the ones that failed.
 - [docs/Plot-Fable.md](docs/Plot-Fable.md): the vision, written as narrative.
 
-Run every check with `scripts/gate.sh` (it works in a disposable copy). Agents start at [AGENTS.md](AGENTS.md).
+Run every check with `scripts/gate.sh` (it works in a disposable copy).
 
 ---
 
