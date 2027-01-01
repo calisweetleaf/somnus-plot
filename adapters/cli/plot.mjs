@@ -89,7 +89,7 @@ function freshResident(root) {
 
 // A managed root's manifest. It names the resident recipe by absolute path to this
 // distribution, because `${root}` inside a managed root is the root, not the distribution.
-export function defaultManifest(id, python = { depth: 'shallow' }) {
+export function defaultManifest(id, python = {}) {
   return {
     id,
     version: '0.7.0',
@@ -106,18 +106,19 @@ export function defaultManifest(id, python = { depth: 'shallow' }) {
   };
 }
 
-function initRoot(root, id, python) {
+function initRoot(root, id, python = {}) {
   fs.mkdirSync(root, { recursive: true, mode: 0o700 });
   const m = path.join(root, 'manifest.json');
   if (!fs.existsSync(m)) writeJson(m, defaultManifest(id, python));
   return root;
 }
 
-// The seed cannot acquire a deep runtime without a source, so refuse before writing a manifest that would only fail later.
+// No depth means Plot's own pinned CPython (see ownRuntime). `shallow` asks for a host interpreter and `deep`
+// names an archive, which the seed cannot fetch without a source, so refuse before writing such a manifest.
 function pythonTenant(args) {
-  const depth = take(args, '--python') ?? 'shallow', url = take(args, '--python-url'), sha256 = take(args, '--python-sha256');
-  ['shallow', 'deep'].includes(depth) || fail('--python must be shallow or deep');
-  if (depth === 'shallow') return url || sha256 ? fail('--python-url and --python-sha256 need --python deep') : { depth };
+  const depth = take(args, '--python'), url = take(args, '--python-url'), sha256 = take(args, '--python-sha256');
+  depth === undefined || ['shallow', 'deep'].includes(depth) || fail('--python must be shallow or deep');
+  if (depth !== 'deep') return url || sha256 ? fail('--python-url and --python-sha256 need --python deep') : depth ? { depth } : {};
   url || fail('--python deep needs --python-url (https: or file: URL, or a path, of a standalone CPython .tar.gz)');
   sha256 && !/^[0-9a-f]{64}$/i.test(sha256) && fail('--python-sha256 must be 64 hex characters');
   return { depth, url, ...(sha256 ? { sha256 } : {}) };
@@ -251,13 +252,23 @@ const composer = async () => import(pathToFileURL(CAP('compose')).href);
 // A manifest the composer wrote is the source of truth for its views; `run` must not rebuild over them.
 const composed = root => !!readJson(path.join(root, 'manifest.json'), {}).composed;
 
+// A Python tenant that names no depth and no interpreter gets Plot's own CPython, not a venv over the
+// host's. Where no pinned build exists the seed's own default applies.
+async function ownRuntime(root, { offline = false, kit = null } = {}) {
+  const tenant = readJson(path.join(root, 'manifest.json'), {}).tenants?.python;
+  if (!tenant || tenant.depth || tenant.command) return undefined;
+  const { pinnedRuntime } = await composer();
+  try { return { python: pinnedRuntime(null, offline, kit, root) }; }
+  catch (e) { if (/no pinned CPython/.test(e.message)) return undefined; throw e; }
+}
+
 // `run` executes where the caller stands. A view that already exists is used as it is when composed;
 // otherwise the default view is re-provisioned from the manifest, as the seed's own CLI does.
 async function run(root, args, cwd) {
   const name = args.shift() ?? 'default';
   validName(name);
   const { openPlot } = await loadCore(), plot = openPlot(root);
-  if (!fs.existsSync(path.join(root, '.grave', 'envs', name + '.json')) || (name === 'default' && !composed(root))) await plot.provision(name);
+  if (!fs.existsSync(path.join(root, '.grave', 'envs', name + '.json')) || (name === 'default' && !composed(root))) await plot.provision(name, await ownRuntime(root));
   const cmd = args.shift();
   if (cmd === undefined) return plot.run(name);
   // `plot run NAME python` alone is a console in the view, through the same runner as any other python step.
@@ -286,7 +297,9 @@ async function up(args, flags, { home, cwd, say }) {
     if (manifest.seeds.python) python = 'composed';
   }
   const { openPlot } = await loadCore(), plot = openPlot(root);
-  const need = !manifest.seeds && plot.plan().find(x => x.recipe.python && (x.recipe.python.depth ?? 'shallow') === 'shallow');
+  const own = manifest.seeds ? undefined : await ownRuntime(root, { offline, kit: kit && path.resolve(cwd, kit) });
+  if (own) python = 'acquired';
+  const need = !manifest.seeds && !own && plot.plan().find(x => x.recipe.python && (x.recipe.python.depth ?? 'shallow') === 'shallow');
   if (need) {
     if (hostPython(need.recipe)) python = python === 'acquired' ? python : 'host';
     else {
@@ -298,10 +311,11 @@ async function up(args, flags, { home, cwd, say }) {
     }
   }
 
-  if (!manifest.seeds) { say(`building view "${view}"`); await plot.provision(view); }
+  if (!manifest.seeds) { say(`building view "${view}"`); await plot.provision(view, own); }
   const steps = noRun ? 0 : (manifest.steps?.length ?? 0);
   let exit = 0;
-  if (steps) { say(`running ${steps} step${steps > 1 ? 's' : ''}`); exit = passthrough(CORE, ['--root', root, 'run', view]); }
+  // In process: the seed's CLI would re-provision the default view without the runtime chosen above.
+  if (steps) { say(`running ${steps} step${steps > 1 ? 's' : ''}`); exit = await plot.run(view); }
   touch(home, root);
   return { ok: exit === 0, root, via, view, python, steps, exit, ms: Date.now() - started };
 }
@@ -347,12 +361,13 @@ Root selection (before the command):  --root DIR | --global
 
 One command
   plot up [DIR] [--view NAME] [--no-run] [--offline] [--kit DIR]
-            use DIR's plot (or make DIR/.plot), fetch Python if this machine cannot supply it,
-            build the view, run the manifest's steps
+            use DIR's plot (or make DIR/.plot), acquire its Python, build the view,
+            run the manifest's steps
 
 Manager
   plot init [DIR] [--name N] [--python shallow|deep]   make DIR/.plot a project root (default cwd)
-            deep also needs --python-url URL|PATH, and takes --python-sha256 HEX
+            Python is Plot's own pinned CPython unless you say: shallow (a host interpreter) or
+            deep (your archive: --python-url URL|PATH, --python-sha256 HEX)
   plot init --global                                    make the shared global root
   plot adopt DIR [--name N]                             register an existing plot root
   plot roots                                            list managed roots with status
@@ -474,7 +489,8 @@ export async function main(argv, { home = managerHome(), cwd = process.cwd(), ou
         const n = args.shift() ?? fail('env make needs a name'); validName(n);
         const { openPlot } = await loadCore(), spec = parseSpec(args.join(' ') || undefined);
         spec?.python && composed(r) && fail('this root is composed from seeds; declare packages with `plot compose NAME`', { root: r });
-        out(await openPlot(r).provision(n, spec)); return 0;
+        const own = await ownRuntime(r);
+        out(await openPlot(r).provision(n, own ? { ...spec, python: { ...own.python, ...spec?.python } } : spec)); return 0;
       }
       fail('unknown env command', { sub });
     }

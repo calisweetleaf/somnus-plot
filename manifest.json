@@ -10,7 +10,6 @@
   },
   "tenants": {
     "python": {
-      "depth": "shallow",
       "packages": []
     }
   },

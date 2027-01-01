@@ -26,17 +26,17 @@ function replace(file,text){const t=file+'.'+randomUUID(),fd=f.openSync(t,'wx',0
 // A Plot tool as a capability: copied into the grave, and a changed source is a new object.
 const tool=file=>{const source=p.join(here,file);return {install:[{cmd:'node',args:['-e',"require('node:fs').copyFileSync(process.argv[1],process.argv[2])",source,file,sha(f.readFileSync(source))]}]}};
 
-// True when the grave holds a finished object built from exactly this runtime recipe.
-function held(root,recipe){const dir=p.join(root,'.grave','objects'),want=JSON.stringify([recipe.url,recipe.sha256]);
- try{return f.readdirSync(dir).some(n=>{if(!n.startsWith('python-'))return false;try{const c=JSON.parse(JSON.parse(f.readFileSync(p.join(dir,n,'.plot.json'),'utf8')).key)[0].python;return JSON.stringify([c.url,c.sha256])===want}catch{return false}})}catch{return false}}
+// The recipe of a finished runtime object in the grave built from this archive, wherever it was fetched from.
+function held(root,digest){const dir=p.join(root,'.grave','objects');let names=[];try{names=f.readdirSync(dir)}catch{return null}
+ for(const n of names)if(n.startsWith('python-'))try{const c=JSON.parse(JSON.parse(f.readFileSync(p.join(dir,n,'.plot.json'),'utf8')).key)[0].python;if(c?.depth==='deep'&&c.sha256===digest)return c}catch{}
+ return null}
 
-// The CPython this host acquires: from the bank or a bootstrap kit that holds the pinned archive, else the pinned URL.
-// The recipe already written for the same archive is kept while the grave holds it or its source still answers,
-// so an acquired runtime is not fetched again because a different source would also do.
-export function pinnedRuntime(bank,offline=false,kit=null,prior=null,root=null){
+// The CPython this host acquires: what the grave already holds, else the pinned archive from the bank or a
+// bootstrap kit, else the pinned URL.
+export function pinnedRuntime(bank,offline=false,kit=null,root=null){
  const h=detect(),r=loadRecipes().python,a=r.artifacts.find(a=>one(a.platform,h.platform)&&one(a.arch,h.arch)&&(a.libc==null||a.libc===h.libc));
  if(!a)fail(`no pinned CPython for ${h.platform}-${h.arch}; give seeds.runtime your own python recipe, e.g. {"depth":"shallow"}`);
- if(prior?.sha256===a.sha256&&(root&&held(root,prior)||f.existsSync(prior.url)||!offline&&/^https:/.test(prior.url)))return prior;
+ const have=root&&held(root,a.sha256);if(have)return have;
  const local=[bank,kit].map(d=>d&&p.join(p.resolve(d),a.file)).find(x=>x&&f.existsSync(x)),url=local||(offline?fail(`offline: put ${a.file} in the bank or a kit`):a.url);
  return {depth:'deep',url,sha256:a.sha256,version:r.version,exe:a.exe||r.exe[h.platform==='win32'?'win32':'posix']};
 }
@@ -79,7 +79,7 @@ export async function compose({root,name='default',seeds,offline=false,kit=null,
   if(bank)defs.assembler=tool('assembler.mjs');
   const assemble=(plan,extra=[])=>[{cmd:'node',args:['${cap:assembler}/assembler.mjs','assemble','--into','${stage}','--bank',bank,'--plan',plan,...extra]}];
   if(wantsPython){
-   defs.python={python:s.runtime??pinnedRuntime(bank,offline,kit,owned.has('python')?m.capabilities.python?.python:null,root)};write();
+   defs.python={python:s.runtime??pinnedRuntime(bank,offline,kit,root)};write();
    say('acquiring the Python runtime');
    const runtime=await plot.provision('_seed',{use:['python']});
    if(bank&&s.python.length){

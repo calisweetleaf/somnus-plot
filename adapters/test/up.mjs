@@ -1,5 +1,5 @@
-// `plot up` and the shippable folder, run for real. No downloads: the fetch of a missing Python is
-// exercised only up to its offline refusal.
+// `plot up` and the shippable folder, run for real. The demo acquires Plot's pinned CPython (one download);
+// the host-interpreter route is exercised up to its offline refusal.
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -47,6 +47,9 @@ test('./up in the shipped folder runs the demo', () => {
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /Node consumed/);
   assert.equal(summary(r).via, 'manifest');
+  assert.equal(summary(r).python, 'acquired');
+  const view = JSON.parse(fs.readFileSync(path.join(shipped, '.grave/envs/default.json'), 'utf8'));
+  assert.ok(view.python.startsWith(path.join(shipped, '.grave', 'objects')), 'the demo runs on a grave object: ' + view.python);
 });
 
 test('an empty project gets a .plot once and reuses it', () => {

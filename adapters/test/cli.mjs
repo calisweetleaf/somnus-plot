@@ -26,7 +26,7 @@ try {
   check('which fails cleanly before any root exists', () => { const r = plot(['which']); assert(r.code === 1 && /global root not initialized/.test(r.err), r.err); });
   check('first use auto-creates a global root with a valid Python tenant', () => {
     const h = path.join(tmp, 'auto'), r = spawnSync(process.execPath, [cli, 'env', 'list'], { cwd: tmp, env: { ...env, PLOT_HOME: h }, encoding: 'utf8' }); assert(r.status === 0, r.stderr);
-    const py = JSON.parse(fs.readFileSync(path.join(h, 'global', 'manifest.json'), 'utf8')).tenants.python; assert(JSON.stringify(py) === '{"depth":"shallow","packages":[]}', JSON.stringify(py));
+    const py = JSON.parse(fs.readFileSync(path.join(h, 'global', 'manifest.json'), 'utf8')).tenants.python; assert(JSON.stringify(py) === '{"packages":[]}', JSON.stringify(py));
   });
   check('init --global creates and registers the global root', () => {
     const r = plot(['init', '--global']); assert(r.code === 0 && r.json.scope === 'global', r.out + r.err);
