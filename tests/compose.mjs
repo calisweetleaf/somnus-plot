@@ -13,7 +13,7 @@ import {crc32} from 'node:zlib';
 import {base,tar} from './helpers.mjs';
 import {pinnedRuntime} from '../capabilities/compose.mjs';
 
-const tmp=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'plot-compose-'))),home=path.join(tmp,'home'),proj=path.join(tmp,'proj'),bank=path.join(proj,'seeds'),root=path.join(proj,'.plot');
+const tmp=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'plot-compose-'))),home=path.join(tmp,'home'),proj=path.join(tmp,'proj'),bank=path.join(proj,'seeds'),root=path.join(proj,'.plot');
 const cli=path.join(base,'adapters/cli/plot.mjs'),env={...process.env,PLOT_HOME:home};delete env.PLOT_ROOT;delete env.NODE_PATH;
 fs.mkdirSync(bank,{recursive:true});
 const plot=(args,o={})=>spawnSync(process.execPath,[cli,...args],{cwd:proj,env,encoding:'utf8',timeout:600000,...o});
@@ -65,7 +65,7 @@ try{
  });
  await check('plot run imports the wheel and npm layers, uses the acquired interpreter and stays in the caller directory',()=>{
   const out=ok(['run','default','python','-c',useBoth+';import os;print(os.path.realpath(sys.base_prefix));print(os.getcwd())']).trim().split(/\r?\n/);
-  assert.equal(out[0],'wheel 1.0');assert.ok(out[1].startsWith(path.join(root,'.grave','objects')),out[1]);assert.equal(fs.realpathSync(out[2]),proj);
+  assert.equal(out[0],'wheel 1.0');assert.ok(out[1].startsWith(path.join(root,'.grave','objects')),out[1]);assert.equal(fs.realpathSync.native(out[2]),proj);
   assert.equal(ok(['run','default','node','-e',"console.log(require('greet'))"]).trim(),'npm+dep');
   assert.equal(ok(['run','default','python','--entry','hello']).trim(),'entry wheel');
  });

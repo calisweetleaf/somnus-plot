@@ -486,7 +486,7 @@ export async function main(argv, { home = managerHome(), cwd = process.cwd(), ou
       validName(name);
       const seeds = parseSpec(args.join(' ') || undefined), { root: r } = root();
       // A bank typed on the command line is relative to where it was typed; the manifest keeps it relative to the root.
-      if (seeds?.bank) seeds.bank = path.relative(r, path.resolve(cwd, seeds.bank)) || '.';
+      if (seeds?.bank) seeds.bank = path.relative(r, path.resolve(cwd, seeds.bank)).split(path.sep).join('/') || '.';
       const { compose } = await composer();
       out(await compose({ root: r, name, seeds, offline, kit: kit && path.resolve(cwd, kit), core: CORE, say: m => process.stderr.write(`[plot compose] ${m}\n`) })); return 0;
     }
