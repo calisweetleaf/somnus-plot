@@ -77,8 +77,8 @@ See [Hosts](05-hosts.md) for what has run there. **Android/Termux.** NOT YET: ne
 
 ## Agents
 
-**A coding agent's environment manager.** WORKS TODAY
-The MCP server gives an agent the same verbs you have: make an environment, run, submit a job,
+**Capability for a coding agent.** WORKS TODAY
+The MCP server gives an agent the same verbs you have: compose packages, run, submit a job,
 keep a session. See [For agents](04-agents.md).
 
 **Long-running agent work.** WORKS TODAY
