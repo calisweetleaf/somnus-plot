@@ -361,7 +361,7 @@ No mocks: real processes, sockets, wheels, a compiled CPython extension, and rea
 
 ### 4.9 `capabilities/compose.mjs` — declaration to recipes (added 2027-01-01)
 
-Reads `seeds` (`bank`, `python`, `node`, `runtime`) and writes ordinary recipes into `manifest.json`; the seed does every acquisition. `python` is a `depth: deep` recipe from `bootstrap/recipes/python.json` (bank or kit copy first, else the pinned URL), `assembler` copies the assembler into the grave under its digest, `python-packages` and `npm` run that copy with `--into ${stage}` over plans stored as `.grave/plans/<sha256>.json`. Without a bank, `python-packages` uses the acquired CPython's pip. The default view's recipes stay in the manifest (`composed` lists them); a named view is provisioned and the manifest restored. A view with an `npm` asset puts its `node_modules` on `NODE_PATH` (seed `resolve()` and resident environment host), so `require` resolves and ESM `import` does not. CONFIRMED by `tests/compose.mjs` 11/11 on Linux x64.
+Reads `seeds` (`bank`, `python`, `node`, `runtime`) and writes ordinary recipes into `manifest.json`; the seed does every acquisition. `python` is a `depth: deep` recipe from `bootstrap/recipes/python.json` (bank or kit copy first, else the pinned URL), `assembler` copies the assembler into the grave under its digest, `python-packages` and `npm` run that copy with `--into ${stage}` over plans stored as `.grave/plans/<sha256>.json`. Without a bank, `python-packages` uses the acquired CPython's pip. The default view's recipes stay in the manifest (`composed` lists them); a named view is provisioned and the manifest restored. A view with an `npm` asset puts its `node_modules` on `NODE_PATH` (seed `resolve()` and resident environment host), so `require` resolves and ESM `import` does not. CONFIRMED by `tests/compose.mjs` 11/11 on Linux x64 and arm64, macOS arm64 and Windows x64 (CI, 2027-01-01).
 
 ### 4.10 `adapters/` — extension surface (added 2026-11-05)
 
@@ -485,7 +485,7 @@ Locks are acquired only in rank order. Pins are lock-free.
 | 6.3 | Bootstrap → seed | Same seed under acquired Node; `activate` exports tool paths | CONFIRMED x64 |
 | 6.4 | Resident ↔ seed | Warm `provision` calls the core in-process after a cache check; cold acquisitions run in separate processes | CONFIRMED |
 | 6.5 | Job pins vs owner death | The worker outlives the admitting supervisor, so job pins are released on durable terminal status, not owner death (LEAP 49) | INFERRED-by-design, tested |
-| 6.6 | `sample-plan.json` portability | The fixture carries absolute corpus paths (rebased by the test) **and a pinned `linux/x64` target**, so it fails on any other arch | **Defect found 2026-11-05 (§9.3)** |
+| 6.6 | `sample-plan.json` portability | The fixture records the writing host's corpus path and arch; the test rebases both | Fixed 2027-01-01 |
 | 6.7 | Owned vs shallow Python | Assembler suite runs `shallow-host` only; owned-runtime is exercised in e2e. Warm-Python benchmark used host 3.14.4 (O-17) | Disclosed |
 
 ---
@@ -494,7 +494,7 @@ Locks are acquired only in rank order. Pins are lock-free.
 
 | Hazard | Effect | Mitigation / note |
 | --- | --- | --- |
-| 2 bytes of core headroom | Any seed change needs bytes found first | Source comments are free; reclaim through responsibility moves, never by hiding payload (Law 3) |
+| 3 bytes of core headroom | Any seed change needs bytes found first | Source comments are free; reclaim through responsibility moves, never by hiding payload (Law 3) |
 | Sustained load empties the pool | p95 16.365 ms at 10/s (O-11) | Named exception. Tuning the pool cannot satisfy the frozen 2/2 row |
 | tmpfs scratch on the evidence host | Durable-row timings exclude stable-storage fsync (O-19) | Re-measure with `TMPDIR` on disk |
 | Uncertain jobs hold capacity | A live, silent worker blocks a slot indefinitely | The operator archives the job dir after proving its processes are gone |
@@ -594,9 +594,9 @@ What this changes: the core, resident and cartographer behave the same on arm64 
 | Linux x64 glibc, bare metal | RUN — 146/146, evidence of record |
 | Linux x64, fresh Debian 12 container, Node absent | RUN — `certify.sh` 14/14 steps exit 0, gate PASS |
 | Linux x64, GitHub runner (2026-12-31) | RUN — `gate: PASS`, 21/21 bootstrap |
-| Linux arm64 glibc | PARTIAL — §9.3, plus `up` with Node and Python fetched (2026-12-31); not certified |
-| Windows x64 | PARTIAL — `up` with Node and Python fetched (2026-12-31); suites NOT RUN (O-12) |
-| macOS arm64 | PARTIAL — `up` with Node and Python fetched (2026-12-31); suites NOT RUN (O-12) |
+| Linux arm64 glibc | RUN — full gate on a GitHub runner, 2027-01-01, bootstrap included |
+| Windows x64 | PARTIAL — `up` and `tests/compose.mjs` 11/11 (jobs, sessions) on CI, 2027-01-01; other suites NOT RUN (O-12) |
+| macOS arm64 | PARTIAL — `up` and `tests/compose.mjs` 11/11 (jobs, sessions) on CI, 2027-01-01; other suites NOT RUN (O-12) |
 | macOS x64 | NOT RUN (O-12) |
 | Android/Termux aarch64 | NOT RUN (O-12) |
 
@@ -625,7 +625,7 @@ v0.7 is canon to reuse and is not reopened for new scope. Open items that belong
 - **O-12** a non-Linux family through `certify.sh` / `certify.ps1`.
 - **O-13** power-loss and reboot durability.
 - **O-17 / O-19** owned-runtime warm timing; disk-backed durable rows.
-- **New, 2026-11-05:** make `tests/fixtures/closure/sample-plan.json` arch-neutral, and add linux-arm64 to the kit so bootstrap/e2e can run on arm64.
+- The arm64 fixture and kit gaps found 2026-11-05 are closed (2027-01-01).
 
 Horizon numbering (v0.8–v1.0 vs v10) is deferred by the operator. The next stage takes a new form.
 
@@ -662,7 +662,7 @@ This document does not define the Flash Program, Flash Packs or a Flash package 
 
 | Date | Doc | Change |
 | --- | --- | --- |
-| 2027-01-01 | v1.5 | Composition (§4.9): `seeds` → recipes → view. Seed judges archive symlinks by final destination (real standalone CPython now unpacks; recipes may name `exe`), puts an `npm` layer on `NODE_PATH`; 9,060 bytes. Assembler evaluates PEP 508 markers, extras, `~=` and `.*`, and fails closed on what it cannot. Prune releases objects held only by stopped environments. |
+| 2027-01-01 | v1.5 | Composition (§4.9): `seeds` → recipes → view. Seed judges archive symlinks by final destination (real standalone CPython now unpacks; recipes may name `exe`), puts an `npm` layer on `NODE_PATH`; 9,060 bytes. Assembler evaluates PEP 508 markers, extras, `~=` and `.*`, and fails closed on what it cannot. Prune releases objects held only by stopped environments. Windows resident: no directory fsync in `submit`, case-insensitive `Path`, overlapped fd 3 for the Node tenant. |
 | 2026-12-31 | v1.4 | §4.9: `plot up`, `./up`, `up.ps1`, `scripts/pack.mjs`; §9.4: CI runs; Python probe fixed on Windows; integration deep-runtime fixture skips `dist-packages` |
 | 2026-12-30 | v1.3 | §4.7/§4.9: adapter suites join the gate; `plot init --python deep` requires a source; operator-local documents marked |
 | 2026-11-05 | v1.2 | §4.9: MCP server + agent skill landed |

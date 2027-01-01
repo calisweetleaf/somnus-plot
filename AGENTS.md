@@ -16,7 +16,7 @@
 | Active packet | None. P07-00..P07-09 and the v0.7 closeout landed (`TASK.md` †). The next stage takes a new form; its numbering is deferred by the operator. Architecture `ARCHITECTURE.md`; interfaces `docs/V07-CONTRACTS.md` (v1.10) |
 | Completion witness | `scripts/gate.sh` → `gate: PASS` (build determinism, core ≤ 9,063 bytes, 24/24 integration, 41/41 resident, 21/21 resident-env, 12/12 cartographer, 16/16 assembler, 11/11 compose, 21/21 bootstrap, 12/12 e2e, clean-package smoke, 19/19 adapter CLI, 12/12 adapter MCP, 6/6 up) |
 | Landed state | Everything listed as PASS in `evidence/RESULTS.md` (v0.7 run 2026-10-22, Linux x64 bare metal) plus a fresh Debian 12 container certification (`bootstrap/hosts/records/`). Named exceptions: `sustained_submit` frozen-row p95 FAIL; non-Linux OS families NOT RUN; power loss untested |
-| Deferred / unverified | Windows/macOS test suites, resident and Git acquisition there (only `plot up` has run, 2026-12-31, `.github/workflows/gate.yml`), Termux execution, reboot/power-loss durability, process-tree ownership, quotas, hostile-code sandboxing, worker reuse, automatic GC schedule, full Python CLI/venv emulation, browser host. See the "Unimplemented or unverified" table in `evidence/RESULTS.md`. |
+| Deferred / unverified | Windows/macOS core, resident and bootstrap suites and Git acquisition there (`plot up` and `tests/compose.mjs` pass on CI, 2027-01-01, `.github/workflows/gate.yml`), Termux execution, reboot/power-loss durability, process-tree ownership, quotas, hostile-code sandboxing, worker reuse, automatic GC schedule, full Python CLI/venv emulation, browser host. See the "Unimplemented or unverified" table in `evidence/RESULTS.md`. |
 
 ## Operator-local documents (†)
 

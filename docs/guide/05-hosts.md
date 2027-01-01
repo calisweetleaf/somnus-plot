@@ -7,8 +7,8 @@ each. What has actually run is listed here and nothing more.
 | --- | --- | --- |
 | Linux x64 (glibc) | **TESTED** | Full gate on GitHub's clean runners; composition with real packages (2027-01-01). Measured v0.7 numbers are from a bare-metal x64 host (2026-10-22) |
 | Linux x64, clean Debian 12 container, no Node | **TESTED** | Bootstrap fetched Node and ran the v0.7 gate, 14/14 steps |
-| Linux arm64 (glibc) | **PARTLY TESTED** | `up` on the demo, fetching Node and Python |
-| macOS arm64, Windows x64 | **PARTLY TESTED** | `up` on the demo, fetching Node and Python. Jobs, sessions and the suites have not all run |
+| Linux arm64 (glibc) | **TESTED** | Full gate on GitHub's arm64 runners (2027-01-01) |
+| macOS arm64, Windows x64 | **PARTLY TESTED** | `up`, and the composition suite (acquired CPython, `run`, jobs, sessions, prune) on CI (2027-01-01). The resident, core and bootstrap suites have not run there |
 | Linux musl, macOS x64 | **NOT RUN** | Pinned Node and CPython recipes exist |
 | Android / Termux (aarch64) | **NOT RUN** | No pinned CPython; give `seeds.runtime` your own recipe. The Node bootstrap refuses Android on purpose |
 

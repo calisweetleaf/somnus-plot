@@ -111,8 +111,8 @@ node scripts/pack.mjs --verify ../somnus-plot-pack
 
 | Host | Status |
 | --- | --- |
-| Linux x64 | Full gate on a clean machine, composition included; also certified in a Debian 12 container without Node |
-| Linux arm64, macOS arm64, Windows x64 | `up` on the demo, including fetching Node and Python. See [Hosts](docs/guide/05-hosts.md) |
+| Linux x64, arm64 | Full gate on clean CI machines, composition included. x64 also certified in a Debian 12 container without Node |
+| macOS arm64, Windows x64 | `up`, and composition with jobs and sessions, pass on CI. The other suites have not run. See [Hosts](docs/guide/05-hosts.md) |
 | Android (Termux) | Never run; you must supply Node yourself, and there is no pinned CPython for it |
 | iOS, browser | Not supported |
 

@@ -58,7 +58,7 @@ no pip, npm or network (TESTED with real packages on x64).
 
 **A fresh box with no Node.** WORKS TODAY
 `./up` fetches a pinned, checksum-verified Node and then does the rest. Tested in a clean Debian 12
-container, and `up` has run on Linux arm64, macOS and Windows CI runners.
+container, and `up` runs on Linux arm64, macOS and Windows CI runners.
 
 **Small servers and VPSs.** GOOD FIT, UNTRIED
 Nothing to install system-wide, no daemon unless you start one, and the whole thing is about
@@ -73,7 +73,7 @@ Objects record absolute paths, so a cached `.plot` only works if it's restored t
 path on the same kind of host. Copying the manifest and rebuilding is the honest route today.
 
 **macOS and Windows daily use.** GOOD FIT, UNTRIED
-See [Hosts](05-hosts.md) for what has run there. **Android/Termux.** NOT YET: never run.
+Composition, jobs and sessions pass on CI; see [Hosts](05-hosts.md). **Android/Termux.** NOT YET: never run.
 
 ## Agents
 

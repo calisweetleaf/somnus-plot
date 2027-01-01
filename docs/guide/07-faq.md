@@ -28,7 +28,8 @@ Yes, that's half of why it exists. Do it on a machine or account where "the agen
 I can" is acceptable. See [For agents](04-agents.md).
 
 **Does it work on my Mac / Windows / phone?**
-`up` has run on macOS and Windows CI runners; daily use is untried. Android has never been run. See
+Composing packages, jobs and sessions pass on macOS and Windows CI runners; daily use is untried. Android
+has never been run. See
 [Hosts](05-hosts.md).
 
 **Why is the core capped at 9,063 bytes?**
