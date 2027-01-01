@@ -3,6 +3,7 @@
 // Only the listed private identifiers are shortened; property names stay intact.
 import {readFileSync,writeFileSync,statSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 const names=['str','oct','sum','fd','tar','cmd','resolve','lock','stamp','sig','exec','py','bin','info','fail','stable','inside','probe','chunks','length','entries','names','off','pending','grave','envs','objects','ledger','manifest','allowed','definitions','wanted','stages','changes','expand','acquire','untar','runner','root','requested','options','order','active','assets','stage','identity','provision','state','view','plan','run','args','steps','name','spec','target','resolved','limit','dest','src','token','done','visit','read','atom','valid','key','old','host','code','next','path','links','seen','exists','mkdir','join','proc','sync','syncdir','create','nest','pins','pin','paths','reject','dep','plot','runSync','gunzip','digest','real','rm','pkgcap','dflt'];
 const source=readFileSync(new URL('src/plot.mjs',import.meta.url),'utf8');
 names.sort((a,b)=>(source.match(new RegExp('\\b'+b+'\\b','g'))||[]).length-(source.match(new RegExp('\\b'+a+'\\b','g'))||[]).length||a.localeCompare(b));
@@ -36,6 +37,6 @@ tokens=tokens.map(t=>t==='const'?'let':t==='true'?'!0':t==='false'?'!1':t==='und
  out.push(t)}tokens=out}
 let output='';for(let token of tokens){let last=output.at(-1)||'';if(/[\w$]/.test(last)&&/^[\w$]/.test(token)||last==='+'&&token[0]==='+'||last==='-'&&token[0]==='-')output+=' ';output+=token}
 writeFileSync(new URL('main.js',import.meta.url),output+'\n');
-const check=spawnSync(process.execPath,['--check',new URL('main.js',import.meta.url).pathname],{encoding:'utf8'});if(check.status)throw Error(check.stderr);
+const check=spawnSync(process.execPath,['--check',fileURLToPath(new URL('main.js',import.meta.url))],{encoding:'utf8'});if(check.status)throw Error(check.stderr);
 const bytes=statSync(new URL('main.js',import.meta.url)).size;
 console.log(JSON.stringify({core_bytes:bytes,ceiling_bytes:9063}));if(bytes>9063)throw Error('core size ceiling exceeded');

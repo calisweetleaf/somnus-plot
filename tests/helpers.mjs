@@ -1,9 +1,10 @@
+import {fileURLToPath} from 'node:url';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import os from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {gzipSync} from 'node:zlib';
-export const base=path.resolve(new URL('..',import.meta.url).pathname);
+export const base=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
 export const python=spawnSync('python3',['-c','import sys;print(sys.executable)'],{encoding:'utf8'}).stdout.trim();
 export const defaults={id:'test-plot',version:'0.5.0',hosts:['node'],execution:'trusted',permissions:{spawn:true},steps:[]};
 export function scratch(){return fs.mkdtempSync(path.join(os.tmpdir(),'plot-stage1-'))}
