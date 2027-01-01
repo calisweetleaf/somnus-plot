@@ -19,7 +19,7 @@ const run=(args,{env={},cwd=tmp,cmd=process.execPath,pre=[cap],clean=false}={})=
 const ok=r=>{if(r.code!==0)throw Error(`exit ${r.code}\n${r.out}\n${r.err}`);return r.json};
 const root=n=>{let d=path.join(tmp,n);fs.mkdirSync(d,{recursive:true});return fs.realpathSync(d)};
 const hostDir=r=>path.join(r,'.grave/host'),ls=d=>fs.existsSync(d)?fs.readdirSync(d).sort():[];
-const art=(t,h={platform:'linux',arch:'x64',libc:'glibc'})=>recipes[t].artifacts.find(a=>[a.platform].flat().includes(h.platform)&&(a.arch==='*'||a.arch===h.arch)&&(a.libc==null||a.libc===h.libc));
+const art=(t,h={platform:'linux',arch:process.arch,libc:'glibc'})=>recipes[t].artifacts.find(a=>[a.platform].flat().includes(h.platform)&&(a.arch==='*'||a.arch===h.arch)&&(a.libc==null||a.libc===h.libc));
 const until=async(pred,ms=60000)=>{let t=Date.now();while(!pred()){if(Date.now()-t>ms)throw Error('timeout waiting');await new Promise(r=>setTimeout(r,10))}};
 // Local mirror with byte ranges, throttling, flaky and corrupt modes.
 let throttle=true;const served=[],flaky=new Set();
@@ -43,7 +43,7 @@ const marker=d=>JSON.parse(fs.readFileSync(path.join(d,'.plot-host.json'),'utf8'
 const ldd=x=>{let r=spawnSync('ldd',[x],{encoding:'utf8'});return r.status===0?r.stdout.split('\n').map(l=>l.trim().split(' ')[0]).filter(l=>l&&!l.startsWith('linux-vdso')):'ldd unavailable'};
 let kitReady=false,online=false;
 try{
- let k=await run(['kit',kitDir,'--hosts','linux-x64,win32-x64','--quiet',...(fs.existsSync(cacheDir)?['--from',cacheDir]:[])]);
+ let k=await run(['kit',kitDir,'--hosts',`linux-${process.arch},win32-x64`,'--quiet',...(fs.existsSync(cacheDir)?['--from',cacheDir]:[])]);
  kitReady=k.code===0;if(!kitReady)console.log('kit build failed (offline and no cache?): '+k.out+k.err);
  try{online=(await fetch('https://nodejs.org/dist/',{method:'HEAD',signal:AbortSignal.timeout(8000)})).ok}catch{}
  const kit=['--kit',kitDir];
@@ -118,7 +118,7 @@ try{
  await test('interrupted download is never adopted and resumes from the partial bytes',async()=>{
   let B=root('resume'),rec=recipesWith('resume',{python:'slow'}),a=art('python'),part=path.join(hostDir(B),'.dl',a.sha256+'.part');throttle=true;
   let p=run(['acquire','python','--root',B,'--recipes',rec,'--quiet',...probe]),child=run.last;await until(()=>fs.existsSync(part)&&fs.statSync(part).size>=8388608);child.kill('SIGKILL');await p;
-  let have=fs.statSync(part).size;assert.ok(have>0&&have<a.size);assert.deepEqual(ls(hostDir(B)).filter(n=>!n.startsWith('.')),[]);assert.deepEqual(ls(path.join(hostDir(B),'.locks')),['python-3.12.15-linux-x64']);
+  let have=fs.statSync(part).size;assert.ok(have>0&&have<a.size);assert.deepEqual(ls(hostDir(B)).filter(n=>!n.startsWith('.')),[]);assert.deepEqual(ls(path.join(hostDir(B),'.locks')),['python-3.12.15-linux-'+process.arch]);
   throttle=false;served.length=0;let j=ok(await run(['acquire','python','--root',B,'--recipes',rec,'--quiet',...probe])),x=j.results[0];
   assert.equal(x.action,'acquired');assert.equal(x.resumedFrom,have);assert.equal(x.brokeLocks.length,1);assert.ok(served.some(s=>s.range===`bytes=${have}-`),'Range request sent');assert.equal(marker(x.path).source.sha256,a.sha256);assert.ok(!fs.existsSync(part));
   ok(await run(['verify','python','--root',B,'--quiet']));facts.timings.resume_python_ms=x.ms;facts.resume={killedAtBytes:have,total:a.size};
